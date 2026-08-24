@@ -223,12 +223,12 @@ export function deleteGroup(groupId) {
 }
 
 export function fetchUnreadNotificationCount() {
-  return request('/users/me/notifications/unread-count');
-}
+    return request('/users/me/notifications/unread-count');
+  }
 
 export function fetchNotifications() {
-  return request('/users/me/notifications');
-}
+    return request('/users/me/notifications');
+  }
 
 export function markNotificationAsRead(notificationId) {
   return request(`/users/me/notifications/${notificationId}/read`, {
