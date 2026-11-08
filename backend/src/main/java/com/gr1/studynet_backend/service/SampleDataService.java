@@ -258,6 +258,83 @@ public class SampleDataService implements CommandLineRunner {
         ensurePost(quynh, speakingGroup, english, "ANNOUNCEMENT", "Tối thứ 5 nhóm mình sẽ có buổi mock presentation 15 phút cho từng bạn.");
         ensurePost(nam, physicsExamGroup, physics, "MATERIAL", "Mình đã gom 3 đề cuối kỳ Vật lý đại cương có đáp án để mọi người tải về.");
 
+        appendItStudyData(an, binh, khoa, tung, phuc, longUser);
+    }
+
+    /**
+     * Nhóm IT dùng cho chatbot RAG (plan §16). Thành viên được chọn để test phân quyền:
+     *  - an@   : thuộc SE + ML, KHÔNG thuộc Big Data  → hỏi về HDFS phải không thấy tài liệu.
+     *  - binh@ : PENDING ở ML                          → chưa được dùng tài liệu ML.
+     *  - tung@ : admin ML, thành viên Big Data, KHÔNG thuộc SE.
+     * Tài liệu PDF được upload qua API thật (eval/seed_eval_corpus.py), không chèn thẳng ở đây.
+     */
+    private void appendItStudyData(User an, User binh, User khoa, User tung, User phuc, User longUser) {
+        Subject softwareEngineering = ensureSubject("Software Engineering", "SE");
+        Subject machineLearning = ensureSubject("Machine Learning", "ML");
+        Subject bigData = ensureSubject("Big Data", "BIGDATA");
+
+        Group seGroup = ensureGroup("Software Engineering - Nhập môn CNPM",
+            "Ôn tập Nhập môn Công nghệ phần mềm: quy trình, đặc tả yêu cầu, thiết kế và kiểm thử phần mềm.",
+            longUser, softwareEngineering);
+        Group mlGroup = ensureGroup("Machine Learning - Nhập môn Học máy",
+            "Học máy và khai phá dữ liệu: hồi quy, phân loại, mạng nơ-ron, đánh giá mô hình.",
+            tung, machineLearning);
+        Group bigDataGroup = ensureGroup("Big Data - Lưu trữ và xử lý dữ liệu lớn",
+            "Hadoop, HDFS, MapReduce, Spark và các hệ thống lưu trữ/xử lý dữ liệu phân tán.",
+            phuc, bigData);
+
+        ensureMembership(longUser, seGroup, "GROUP_ADMIN");
+        ensureMembership(an, seGroup, "MEMBER");
+        ensureMembership(phuc, seGroup, "MEMBER");
+
+        ensureMembership(tung, mlGroup, "GROUP_ADMIN");
+        ensureMembership(an, mlGroup, "MEMBER");
+        ensureMembership(khoa, mlGroup, "MEMBER");
+        ensurePendingMembership(binh, mlGroup);
+
+        ensureMembership(phuc, bigDataGroup, "GROUP_ADMIN");
+        ensureMembership(tung, bigDataGroup, "MEMBER");
+        ensureMembership(longUser, bigDataGroup, "MEMBER");
+
+        ensurePost(longUser, seGroup, softwareEngineering, "ANNOUNCEMENT",
+            "Lịch nộp báo cáo SRS (đặc tả yêu cầu phần mềm) của bài tập lớn là hết ngày 30/11, nộp bản PDF theo mẫu IEEE 830.");
+        Post seQuestion = ensurePost(an, seGroup, softwareEngineering, "QUESTION",
+            "Kiểm thử hộp đen khác kiểm thử hộp trắng ở điểm nào? Khi nào nên dùng cái nào?");
+        ensureComment(seQuestion, longUser,
+            "Hộp đen kiểm thử dựa trên đặc tả, không cần biết code bên trong (ví dụ phân lớp tương đương, giá trị biên). "
+                + "Hộp trắng dựa trên cấu trúc code (độ phủ lệnh, độ phủ nhánh). Unit test thường dùng hộp trắng, "
+                + "còn kiểm thử hệ thống và kiểm thử chấp nhận thường dùng hộp đen.");
+
+        Post mlQuestion = ensurePost(an, mlGroup, machineLearning, "QUESTION",
+            "Nên chọn learning rate thế nào khi train mạng nơ-ron bằng gradient descent?");
+        ensureComment(mlQuestion, khoa,
+            "Mình hay bắt đầu với 0.001 khi dùng Adam rồi giảm dần theo lịch (step decay hoặc cosine). "
+                + "Nếu loss dao động mạnh thì giảm learning rate, nếu hội tụ quá chậm thì tăng lên.");
+        ensurePost(tung, mlGroup, machineLearning, "ANNOUNCEMENT",
+            "Buổi ôn tập chương Mạng nơ-ron (Lecture 10) sẽ diễn ra tối thứ 6 tuần này qua Google Meet.");
+
+        ensurePost(phuc, bigDataGroup, bigData, "ANNOUNCEMENT",
+            "Tuần sau nhóm sẽ thực hành dựng cụm Hadoop 3 node bằng Docker, mọi người cài sẵn Docker Desktop nhé.");
+        Post bigDataQuestion = ensurePost(tung, bigDataGroup, bigData, "QUESTION",
+            "Spark nhanh hơn MapReduce ở điểm nào vậy mọi người?");
+        ensureComment(bigDataQuestion, phuc,
+            "Spark xử lý dữ liệu trong bộ nhớ (RDD/DataFrame) nên giảm ghi đĩa giữa các bước, lại có DAG scheduler "
+                + "tối ưu nhiều stage, vì vậy các job lặp như huấn luyện mô hình chạy nhanh hơn MapReduce nhiều.");
+    }
+
+    private Subject ensureSubject(String name, String code) {
+        return subjectRepository.findAll().stream()
+            .filter(subject -> code.equalsIgnoreCase(subject.getCode()))
+            .findFirst()
+            .orElseGet(() -> subjectRepository.save(createSubject(name, code)));
+    }
+
+    private void ensurePendingMembership(User user, Group group) {
+        if (groupMemberRepository.findByUserIdAndGroupId(user.getId(), group.getId()).isEmpty()) {
+            GroupMember member = createGroupMember(user, group, "MEMBER");
+            member.setMembershipStatus("PENDING");
+            groupMemberRepository.save(member);
+        }
     }
 
     private void repairExistingData() {

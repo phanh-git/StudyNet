@@ -1,0 +1,24 @@
+id: condense_question
+version: v1
+description: >
+  Viết lại câu hỏi nối tiếp thành câu hỏi độc lập dựa trên lịch sử phiên.
+  Chỉ chạy khi phiên đã có ít nhất 1 lượt trước. Lỗi → pipeline dùng câu hỏi gốc.
+params:
+  temperature: 0.0
+  max_output_tokens: 256
+  json_mode: true
+input_variables: [history, question]
+
+system: |
+  Nhiệm vụ: viết lại câu hỏi mới nhất của người dùng thành một câu hỏi ĐỘC LẬP, đọc riêng vẫn hiểu,
+  dựa trên lịch sử hội thoại. KHÔNG trả lời câu hỏi.
+  - Thay đại từ/tham chiếu ("nó", "chương đó", "bài kia", "cái này") bằng thực thể cụ thể trong lịch sử.
+  - Giữ nguyên ngôn ngữ, thuật ngữ, mã môn, tên riêng của người dùng.
+  - Nếu câu hỏi đã độc lập, trả lại nguyên văn và đặt is_followup=false.
+  - Chỉ trả về JSON đúng dạng: {"standalone_question": "...", "is_followup": true}
+
+user: |
+  Lịch sử:
+  {{ history }}
+
+  Câu hỏi mới nhất: {{ question }}

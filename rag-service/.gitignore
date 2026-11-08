@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+
+# Tài liệu môn học bạn tự cung cấp – mặc định không commit (có thể có bản quyền)
+eval/corpus/raw/**/*.pdf
+eval/corpus/raw/**/*.docx
+eval/corpus/raw/**/*.pptx
+eval/corpus/raw/**/*.xlsx
+eval/corpus/raw/**/*.txt
+eval/reports/*.json
+eval/corpus/extracted/

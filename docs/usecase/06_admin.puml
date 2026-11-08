@@ -1,0 +1,47 @@
+@startuml 06_Admin
+title Module 6 - Quản trị hệ thống
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam roundCorner 12
+skinparam usecase {
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam usecase<<GR1>> {
+  BackgroundColor #D5F5E3
+  BorderColor #1E8449
+}
+skinparam usecase<<GR2>> {
+  BackgroundColor #FDEBD0
+  BorderColor #CA6F1E
+}
+skinparam usecase<<DATN>> {
+  BackgroundColor #E8DAEF
+  BorderColor #7D3C98
+}
+legend right
+  |= Màu |= Giai đoạn |
+  |<#D5F5E3>   | GR1 (đã hoàn thành) |
+  |<#FDEBD0>   | GR2 (tối ưu hiệu năng, mở rộng) |
+  |<#E8DAEF>   | Đồ án tốt nghiệp (chatbot RAG) |
+endlegend
+
+actor "Quản trị hệ thống" as SAdmin
+rectangle "Quản trị hệ thống" {
+  usecase "Xem dashboard tổng quan" as UC50 <<GR2>>
+  usecase "Quản lý người dùng\n(xem, khóa, xóa)" as UC51a <<GR2>>
+  usecase "Quản lý nhóm" as UC51b <<GR2>>
+  usecase "Quản lý bài viết" as UC51c <<GR2>>
+  usecase "Kiểm duyệt nội dung\nbị báo cáo" as UC53 <<GR2>>
+  usecase "Xem giám sát hệ thống\n(metrics, log)" as UC54 <<GR2>>
+}
+SAdmin --> UC50
+SAdmin --> UC51a
+SAdmin --> UC51b
+SAdmin --> UC51c
+SAdmin --> UC53
+SAdmin --> UC54
+UC53 ..> UC51c : <<extend>>
+UC53 ..> UC51a : <<extend>>
+@enduml

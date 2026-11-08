@@ -1,0 +1,60 @@
+@startuml 02_PostFeed
+title Module 2 - Bài viết & Feed
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam roundCorner 12
+skinparam usecase {
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam usecase<<GR1>> {
+  BackgroundColor #D5F5E3
+  BorderColor #1E8449
+}
+skinparam usecase<<GR2>> {
+  BackgroundColor #FDEBD0
+  BorderColor #CA6F1E
+}
+skinparam usecase<<DATN>> {
+  BackgroundColor #E8DAEF
+  BorderColor #7D3C98
+}
+legend right
+  |= Màu |= Giai đoạn |
+  |<#D5F5E3>   | GR1 (đã hoàn thành) |
+  |<#FDEBD0>   | GR2 (tối ưu hiệu năng, mở rộng) |
+  |<#E8DAEF>   | Đồ án tốt nghiệp (chatbot RAG) |
+endlegend
+
+actor "Thành viên nhóm" as Member
+actor "Sinh viên" as User
+rectangle "Bài viết & Feed" {
+  usecase "Xem feed" as UC10 <<GR1>>
+  usecase "Lọc theo môn / loại bài" as UC10a <<GR1>>
+  usecase "Cuộn feed vô hạn\n(phân trang cursor)" as UC11 <<GR2>>
+  usecase "Tìm kiếm bài viết" as UC15 <<GR2>>
+  usecase "Xem bài trending" as UC16 <<GR2>>
+  usecase "Tạo bài viết" as UC12 <<GR1>>
+  usecase "Chọn loại bài\n(câu hỏi / thảo luận /\ntài liệu / thông báo)" as UC12a <<GR1>>
+  usecase "Upload file đính kèm" as UC14 <<GR2>>
+  usecase "Sửa bài viết" as UC13a <<GR1>>
+  usecase "Xóa bài viết" as UC13b <<GR1>>
+  usecase "Lưu bài (bookmark)" as UC18 <<GR2>>
+  usecase "Ghim bài / đánh dấu\nlời giải đúng" as UC17 <<GR2>>
+}
+Member --> UC10
+Member --> UC12
+Member --> UC13a
+Member --> UC13b
+Member --> UC17
+User --> UC15
+User --> UC16
+User --> UC18
+UC10 ..> UC10a : <<include>>
+UC11 ..> UC10 : <<extend>>
+UC15 ..> UC10 : <<extend>>
+UC16 ..> UC10 : <<extend>>
+UC12 ..> UC12a : <<include>>
+UC14 ..> UC12 : <<extend>>
+@enduml

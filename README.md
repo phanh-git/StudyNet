@@ -18,6 +18,10 @@ StudyNet là ứng dụng mạng học tập dành cho sinh viên, hỗ trợ đ
 - Xem hồ sơ cá nhân và bài viết theo người dùng.
 - Nhận và đánh dấu đã đọc thông báo.
 - Seed dữ liệu mẫu để thử nghiệm nhanh.
+- **Trợ lý học tập (chatbot RAG)**: hỏi đáp dựa trên bài viết, bình luận và tài liệu (PDF/DOCX/PPTX/XLSX) của nhóm,
+  kèm trích dẫn tới đúng bài/trang; chỉ dùng nội dung của các nhóm người hỏi đã được duyệt.
+  Hỏi trong một nhóm (trang nhóm → "Hỏi trợ lý học tập") hoặc trên mọi nhóm (Bảng tin → "Hỏi trợ lý").
+  Service Python riêng trong [`rag-service/`](rag-service/README.md) · thiết kế: [`docs/chatbot/PLAN_chatbot_rag.md`](docs/chatbot/PLAN_chatbot_rag.md).
 
 ## Công nghệ sử dụng
 

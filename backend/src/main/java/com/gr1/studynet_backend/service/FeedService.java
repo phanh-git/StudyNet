@@ -4,6 +4,8 @@ import com.gr1.studynet_backend.dto.CreateGroupRequest;
 import com.gr1.studynet_backend.dto.CreatePostRequest;
 import com.gr1.studynet_backend.dto.CommentRequest;
 import com.gr1.studynet_backend.dto.CommentResponse;
+import com.gr1.studynet_backend.dto.BookmarkResponse;
+import com.gr1.studynet_backend.dto.FeedPageResponse;
 import com.gr1.studynet_backend.dto.FeedPostResponse;
 import com.gr1.studynet_backend.dto.GroupDetailResponse;
 import com.gr1.studynet_backend.dto.GroupMemberResponse;
@@ -13,6 +15,7 @@ import com.gr1.studynet_backend.dto.NotificationResponse;
 import com.gr1.studynet_backend.dto.ReactionRequest;
 import com.gr1.studynet_backend.dto.ReactionSummaryResponse;
 import com.gr1.studynet_backend.dto.UpdatePostRequest;
+import com.gr1.studynet_backend.model.Bookmark;
 import com.gr1.studynet_backend.model.Comment;
 import com.gr1.studynet_backend.model.Group;
 import com.gr1.studynet_backend.model.GroupMember;
@@ -21,6 +24,7 @@ import com.gr1.studynet_backend.model.Post;
 import com.gr1.studynet_backend.model.Reaction;
 import com.gr1.studynet_backend.model.Subject;
 import com.gr1.studynet_backend.model.User;
+import com.gr1.studynet_backend.repository.BookmarkRepository;
 import com.gr1.studynet_backend.repository.CommentRepository;
 import com.gr1.studynet_backend.repository.GroupMemberRepository;
 import com.gr1.studynet_backend.repository.GroupRepository;
@@ -29,15 +33,20 @@ import com.gr1.studynet_backend.repository.PostRepository;
 import com.gr1.studynet_backend.repository.ReactionRepository;
 import com.gr1.studynet_backend.repository.SubjectRepository;
 import com.gr1.studynet_backend.repository.UserRepository;
+import com.gr1.studynet_backend.controller.ApiException;
+import com.gr1.studynet_backend.outbox.RagOutboxPublisher;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.text.Normalizer;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -48,6 +57,8 @@ public class FeedService {
         "GROUP_REQUEST_REJECTED"
     );
 
+    private static final int MAX_FEED_PAGE_SIZE = 50;
+
     private final SubjectRepository subjectRepository;
     private final PostRepository postRepository;
     private final GroupMemberRepository groupMemberRepository;
@@ -55,33 +66,84 @@ public class FeedService {
     private final NotificationRepository notificationRepository;
     private final ReactionRepository reactionRepository;
     private final CommentRepository commentRepository;
+    private final BookmarkRepository bookmarkRepository;
     private final UserRepository userRepository;
     private final CurrentUserService currentUserService;
+    private final RagOutboxPublisher ragOutboxPublisher;
 
     public List<Subject> getSubjects() {
         return subjectRepository.findAll();
     }
 
-    public List<FeedPostResponse> getFeed(Long subjectId, String keyword, String type, String sortBy) {
+    public FeedPageResponse getFeed(
+        Long subjectId,
+        String keyword,
+        String type,
+        String sortBy,
+        boolean bookmarkedOnly,
+        String cursor,
+        int size
+    ) {
         Long currentUserId = currentUserService.getCurrentUserId();
 
         String normalizedType = normalizeNullable(type);
-        String normalizedKeyword = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        String normalizedKeyword = escapeLike(keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT));
+        int safeSize = Math.min(Math.max(1, size), MAX_FEED_PAGE_SIZE);
+        boolean trending = "TRENDING".equalsIgnoreCase(sortBy);
+        Pageable pageable = PageRequest.of(0, safeSize + 1);
 
-        List<Post> posts = postRepository.findFeedPostsForUser(currentUserId, subjectId, normalizedType);
+        List<Post> posts;
+        if (trending) {
+            long[] position = parseCursor(cursor, 2);
+            posts = postRepository.findTrendingFeedPage(
+                currentUserId, subjectId, normalizedType, normalizedKeyword, bookmarkedOnly,
+                position == null ? null : position[0], position == null ? null : position[1], pageable
+            );
+        } else {
+            long[] position = parseCursor(cursor, 1);
+            posts = postRepository.findLatestFeedPage(
+                currentUserId, subjectId, normalizedType, normalizedKeyword, bookmarkedOnly,
+                position == null ? null : position[0], pageable
+            );
+        }
 
-        List<FeedPostResponse> mappedPosts = posts.stream()
-            .filter(post -> normalizedKeyword.isBlank() || matchesKeyword(post, normalizedKeyword))
+        boolean hasMore = posts.size() > safeSize;
+        List<FeedPostResponse> items = posts.stream()
+            .limit(safeSize)
             .map(post -> mapPost(post, currentUserId))
             .toList();
 
-        if ("TRENDING".equalsIgnoreCase(sortBy)) {
-            return mappedPosts.stream()
-                .sorted(Comparator.comparingLong((FeedPostResponse post) -> post.getReactionCount() + post.getCommentCount()).reversed())
-                .toList();
+        String nextCursor = null;
+        if (hasMore && !items.isEmpty()) {
+            FeedPostResponse last = items.get(items.size() - 1);
+            nextCursor = trending
+                ? (last.getReactionCount() + last.getCommentCount()) + ":" + last.getId()
+                : String.valueOf(last.getId());
         }
 
-        return mappedPosts;
+        return new FeedPageResponse(items, nextCursor, hasMore);
+    }
+
+    @Transactional
+    public BookmarkResponse toggleBookmark(Long postId) {
+        Long userId = currentUserService.getCurrentUserId();
+        Post post = postRepository.findById(postId)
+            .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài viết."));
+
+        Bookmark existing = bookmarkRepository.findByPostIdAndUserId(postId, userId).orElse(null);
+        if (existing != null) {
+            bookmarkRepository.delete(existing);
+            return new BookmarkResponse(false);
+        }
+
+        validateApprovedGroupMembership(post, userId, "lưu bài viết này");
+
+        Bookmark bookmark = new Bookmark();
+        bookmark.setPost(post);
+        bookmark.setUser(userRepository.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng.")));
+        bookmarkRepository.save(bookmark);
+        return new BookmarkResponse(true);
     }
 
     public List<GroupResponse> getUserGroups() {
@@ -227,17 +289,25 @@ public class FeedService {
         if (!postIds.isEmpty()) {
             reactionRepository.deleteByPostIdIn(postIds);
             commentRepository.deleteByPostIdIn(postIds);
+            bookmarkRepository.deleteByPostIdIn(postIds);
             postRepository.deleteByGroupId(groupId);
         }
 
         groupMemberRepository.deleteByGroupId(groupId);
         groupRepository.delete(group);
+        ragOutboxPublisher.groupDeleted(groupId, postIds);
     }
 
     public GroupDetailResponse getGroupDetail(Long groupId) {
         Long userId = currentUserService.getCurrentUserId();
         Group group = groupRepository.findById(groupId)
             .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy nhóm."));
+
+        // Plan §12.2: chỉ thành viên APPROVED mới thấy bài viết; danh sách chờ duyệt chỉ dành cho GROUP_ADMIN.
+        GroupMember viewerMembership = groupMemberRepository.findByUserIdAndGroupId(userId, groupId).orElse(null);
+        boolean viewerApproved = viewerMembership != null
+            && "APPROVED".equalsIgnoreCase(viewerMembership.getMembershipStatus());
+        boolean viewerIsAdmin = viewerApproved && "GROUP_ADMIN".equalsIgnoreCase(viewerMembership.getRole());
 
         List<GroupMemberResponse> members = groupMemberRepository.findByGroupIdAndMembershipStatus(groupId, "APPROVED").stream()
             .map(member -> new GroupMemberResponse(
@@ -249,7 +319,8 @@ public class FeedService {
             ))
             .toList();
 
-        List<GroupMemberResponse> pendingMembers = groupMemberRepository.findByGroupIdAndMembershipStatus(groupId, "PENDING").stream()
+        List<GroupMemberResponse> pendingMembers = !viewerIsAdmin ? List.of()
+            : groupMemberRepository.findByGroupIdAndMembershipStatus(groupId, "PENDING").stream()
             .map(member -> new GroupMemberResponse(
                 member.getUser().getId(),
                 member.getUser().getFullName(),
@@ -259,7 +330,8 @@ public class FeedService {
             ))
             .toList();
 
-        List<FeedPostResponse> posts = postRepository.findByGroupIdOrderByCreatedAtDesc(groupId).stream()
+        List<FeedPostResponse> posts = !viewerApproved ? List.of()
+            : postRepository.findByGroupIdOrderByCreatedAtDesc(groupId).stream()
             .map(post -> mapPost(post, userId))
             .toList();
 
@@ -363,6 +435,7 @@ public class FeedService {
         }
 
         Post savedPost = postRepository.save(post);
+        ragOutboxPublisher.postUpserted(savedPost.getId());
         return mapPost(savedPost, user.getId());
     }
 
@@ -389,6 +462,7 @@ public class FeedService {
         post.setType(request.getType().trim().toUpperCase(Locale.ROOT));
 
         Post savedPost = postRepository.save(post);
+        ragOutboxPublisher.postUpserted(savedPost.getId());
         return mapPost(savedPost, currentUserId);
     }
 
@@ -416,7 +490,14 @@ public class FeedService {
 
     public List<FeedPostResponse> getPostsByUser(Long userId) {
         Long viewerUserId = currentUserService.getCurrentUserId();
+        // Plan §12.2: bài trong nhóm chỉ hiện nếu người xem là thành viên APPROVED của nhóm đó
+        // (người xem luôn thấy bài của chính mình; bài cá nhân không thuộc nhóm vẫn hiển thị).
+        Set<Long> viewerGroupIds = groupMemberRepository.findByUserIdAndMembershipStatus(viewerUserId, "APPROVED").stream()
+            .map(member -> member.getGroup().getId())
+            .collect(Collectors.toSet());
+        boolean ownProfile = viewerUserId.equals(userId);
         return postRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+            .filter(post -> ownProfile || post.getGroup() == null || viewerGroupIds.contains(post.getGroup().getId()))
             .map(post -> mapPost(post, viewerUserId))
             .toList();
     }
@@ -463,10 +544,18 @@ public class FeedService {
 
         reactionRepository.deleteByPostIdIn(List.of(postId));
         commentRepository.deleteByPostIdIn(List.of(postId));
+        bookmarkRepository.deleteByPostIdIn(List.of(postId));
         postRepository.delete(post);
+        ragOutboxPublisher.postDeleted(postId);
     }
 
     public List<CommentResponse> getCommentsByPost(Long postId) {
+        Post post = postRepository.findById(postId)
+            .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài viết."));
+        // Plan §12.2: chỉ thành viên APPROVED của nhóm mới xem được bình luận.
+        if (post.getGroup() != null && !isApprovedMember(post.getGroup().getId(), currentUserService.getCurrentUserId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_GROUP_MEMBER", "Bạn cần được duyệt vào nhóm để xem bình luận.");
+        }
         return commentRepository.findByPostIdOrderByCreatedAtAsc(postId).stream()
             .map(comment -> new CommentResponse(
                 comment.getId(),
@@ -479,6 +568,7 @@ public class FeedService {
             .toList();
     }
 
+    @Transactional  // để event outbox commit cùng comment (plan §6.2)
     public CommentResponse addComment(Long postId, CommentRequest request) {
         Post post = postRepository.findById(postId)
             .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bài viết."));
@@ -493,6 +583,7 @@ public class FeedService {
         comment.setContent(request.getContent().trim());
 
         Comment savedComment = commentRepository.save(comment);
+        ragOutboxPublisher.commentUpserted(savedComment.getId(), postId);
 
         return new CommentResponse(
             savedComment.getId(),
@@ -515,13 +606,37 @@ public class FeedService {
         }
 
         commentRepository.delete(comment);
+        ragOutboxPublisher.commentDeleted(commentId, postId);
     }
 
-    private boolean matchesKeyword(Post post, String keyword) {
-        return contains(post.getContent(), keyword)
-            || contains(post.getUser().getFullName(), keyword)
-            || (post.getGroup() != null && contains(post.getGroup().getName(), keyword))
-            || (post.getSubject() != null && contains(post.getSubject().getName(), keyword));
+    /** Dùng cho chat: kiểm tra sớm scope GROUP (plan §12.1 S4). */
+    public boolean isApprovedMember(Long groupId, Long userId) {
+        return groupMemberRepository.findByUserIdAndGroupId(userId, groupId)
+            .map(member -> "APPROVED".equalsIgnoreCase(member.getMembershipStatus()))
+            .orElse(false);
+    }
+
+    private long[] parseCursor(String cursor, int parts) {
+        if (cursor == null || cursor.isBlank()) {
+            return null;
+        }
+        String[] tokens = cursor.split(":");
+        if (tokens.length != parts) {
+            throw new IllegalArgumentException("Cursor không hợp lệ.");
+        }
+        try {
+            long[] values = new long[parts];
+            for (int i = 0; i < parts; i++) {
+                values[i] = Long.parseLong(tokens[i]);
+            }
+            return values;
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("Cursor không hợp lệ.");
+        }
+    }
+
+    private String escapeLike(String value) {
+        return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     private boolean contains(String source, String keyword) {
@@ -672,6 +787,7 @@ public class FeedService {
             .currentUserReaction(currentUserId != null
                 ? reactionRepository.findByPostIdAndUserId(post.getId(), currentUserId).map(Reaction::getType).orElse(null)
                 : null)
+            .bookmarked(currentUserId != null && bookmarkRepository.existsByPostIdAndUserId(post.getId(), currentUserId))
             .build();
     }
 }

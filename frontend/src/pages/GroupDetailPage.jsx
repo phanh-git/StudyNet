@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Check, FileImage, Heart, LogOut, MessageCircle, Paperclip, Plus, Send, ThumbsUp, Trash2, Users, X } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { BookOpen, Check, FileImage, Heart, Lock, LogOut, MessageCircle, Paperclip, Plus, Send, Sparkles, ThumbsUp, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import ChatPanel from '../components/chat/ChatPanel';
 import PostOwnerMenu from '../components/PostOwnerMenu';
 import StudentNavbar from '../components/StudentNavbar';
 import { useAuth } from '../context/AuthContext';
-import { addComment, approveGroupMember, cancelJoinRequest, createPost, deleteComment, deleteGroup, deletePost, fetchComments, fetchGroupDetail, joinGroup, leaveGroup, reactToPost, rejectGroupMember, updatePost } from '../services/api';
-import { isImageAttachment, readFileAsDataUrl } from '../utils/postAttachments';
+import { addComment, approveGroupMember, cancelJoinRequest, createPost, deleteComment, deleteGroup, deletePost, fetchComments, fetchGroupDetail, joinGroup, leaveGroup, reactToPost, rejectGroupMember, updatePost, uploadFile } from '../services/api';
+import { isImageAttachment, MAX_ATTACHMENT_SIZE, resolveFileUrl } from '../utils/postAttachments';
 
 
 const POST_TYPES = [
@@ -38,7 +39,11 @@ export default function GroupDetailPage() {
   const [rejectModalMember, setRejectModalMember] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const composerRef = useRef(null);
+  const composerInputRef = useRef(null);
   const fileInputRef = useRef(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [highlight, setHighlight] = useState({ postId: null, commentId: null });
 
 
   const loadGroupDetail = async () => {
@@ -54,6 +59,7 @@ export default function GroupDetailPage() {
   useEffect(() => {
     loadGroupDetail();
   }, [groupId, user.id]);
+
 
   const formatTime = (value) => {
     if (!value) return 'Vừa xong';
@@ -122,22 +128,17 @@ export default function GroupDetailPage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > MAX_ATTACHMENT_SIZE) {
       setPageError('Vui lòng chọn tệp nhỏ hơn 10MB để đăng trên hệ thống.');
       event.target.value = '';
       return;
     }
 
     try {
-      const fileUrl = await readFileAsDataUrl(file);
-      setComposerAttachment({
-        fileUrl,
-        fileName: file.name,
-        fileType: file.type || 'application/octet-stream',
-      });
+      setComposerAttachment(await uploadFile(file));
       setPageError('');
     } catch (error) {
-      setPageError(error.message || 'Không thể đọc tệp đính kèm.');
+      setPageError(error.message || 'Không thể tải tệp đính kèm lên.');
     } finally {
       event.target.value = '';
     }
@@ -153,14 +154,14 @@ export default function GroupDetailPage() {
     if (isImageAttachment(attachment.fileType, attachment.fileUrl)) {
       return (
         <div className="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-slate-50">
-          <img src={attachment.fileUrl} alt={attachment.fileName || 'Ảnh đính kèm'} className="max-h-[420px] w-full object-cover" />
+          <img src={resolveFileUrl(attachment.fileUrl)} alt={attachment.fileName || 'Ảnh đính kèm'} className="max-h-[420px] w-full object-cover" />
         </div>
       );
     }
 
     return (
       <a
-        href={attachment.fileUrl}
+        href={resolveFileUrl(attachment.fileUrl)}
         download={attachment.fileName || 'attachment'}
         className="mt-5 flex items-center gap-3 rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600"
       >
@@ -179,6 +180,52 @@ export default function GroupDetailPage() {
       setCommentsByPost((current) => ({ ...current, [postId]: comments }));
     }
   };
+
+  const prefillQuestion = (question) => {
+    setComposerType('QUESTION');
+    setComposerContent(question);
+    window.setTimeout(() => {
+      composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      composerInputRef.current?.focus();
+    }, 80);
+  };
+
+  // Điều hướng từ trích dẫn của trợ lý: ?post=<id>[&comment=<id>] → cuộn tới bài/bình luận và highlight (FR-04).
+  // Từ trợ lý khi không có câu trả lời: ?compose=question&text=... → điền sẵn ô soạn bài QUESTION (FR-06).
+  useEffect(() => {
+    if (!groupDetail) return undefined;
+    const postId = Number(searchParams.get('post')) || null;
+    const commentId = Number(searchParams.get('comment')) || null;
+    const compose = searchParams.get('compose');
+    if (!postId && !compose) return undefined;
+
+    const timer = window.setTimeout(async () => {
+      if (compose === 'question' && groupDetail.group.joined) {
+        prefillQuestion(searchParams.get('text') ?? '');
+      }
+      if (postId && groupDetail.posts.some((post) => post.id === postId)) {
+        setHighlight({ postId, commentId });
+        if (commentId && !expandedComments[postId]) {
+          await handleToggleComments(postId).catch(() => {});
+        }
+        const target = (commentId && document.getElementById(`comment-${commentId}`))
+          || document.getElementById(`post-${postId}`);
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      // Xóa tham số SAU khi xử lý xong: xóa sớm làm effect chạy lại và hủy timer này.
+      const next = new URLSearchParams(searchParams);
+      ['post', 'comment', 'compose', 'text'].forEach((key) => next.delete(key));
+      setSearchParams(next, { replace: true });
+    }, 120);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupDetail, searchParams]);
+
+  useEffect(() => {
+    if (!highlight.postId) return undefined;
+    const timer = window.setTimeout(() => setHighlight({ postId: null, commentId: null }), 3200);
+    return () => window.clearTimeout(timer);
+  }, [highlight]);
 
   const handleReact = async (postId, type = 'LIKE') => {
     try {
@@ -404,13 +451,35 @@ export default function GroupDetailPage() {
             {isJoined && (
               <button
                 type="button"
+                onClick={() => setIsChatOpen(true)}
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-indigo-600/20 transition hover:from-indigo-700 hover:to-violet-700"
+              >
+                <Sparkles className="h-4 w-4" />
+                Hỏi trợ lý học tập
+              </button>
+            )}
+
+            {!isJoined && !isPending && groupDetail && (
+              <button
+                type="button"
+                onClick={handleJoinRequest}
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              >
+                <UserPlus className="h-4 w-4" />
+                Gửi yêu cầu tham gia
+              </button>
+            )}
+
+            {/* {isJoined && (
+              <button
+                type="button"
                 onClick={() => composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
               >
                 <Plus className="h-4 w-4" />
                 Đăng bài
               </button>
-            )}
+            )} */}
 
             <div className="mt-3 space-y-3">
               {isPending && (
@@ -442,7 +511,7 @@ export default function GroupDetailPage() {
                   type="button"
                   onClick={handleLeaveGroup}
                   disabled={isProcessingAction}
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <LogOut className="h-4 w-4" />
                   Rời nhóm
@@ -570,9 +639,10 @@ export default function GroupDetailPage() {
               <p className="mt-1 text-sm text-slate-500">Đăng bài tập, câu hỏi, thảo luận hoặc tài liệu để cả nhóm cùng trao đổi.</p>
               <div className="mt-4 rounded-3xl border border-slate-200 bg-slate-50 transition focus-within:border-indigo-300 focus-within:bg-white">
                 <textarea
+                  ref={composerInputRef}
                   value={composerContent}
                   onChange={(event) => setComposerContent(event.target.value)}
-                  rows={1}
+                  rows={composerContent.length > 80 ? 3 : 1}
                   placeholder="Viết nội dung bạn muốn chia sẻ với nhóm..."
                   className="w-full resize-none rounded-t-3xl bg-transparent px-5 pt-4 pb-3 text-sm text-slate-700 outline-none"
                 />
@@ -648,8 +718,38 @@ export default function GroupDetailPage() {
             </div>
           )}
 
+          {groupDetail && !isJoined && (
+            <div className="rounded-[28px] bg-white px-6 py-10 text-center shadow-sm">
+              <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-3xl bg-indigo-50 text-indigo-600">
+                <Lock className="h-6 w-6" />
+              </span>
+              <h3 className="mt-4 text-lg font-semibold text-slate-900">Nội dung dành cho thành viên</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+                {isPending
+                  ? 'Yêu cầu tham gia của bạn đang chờ trưởng nhóm duyệt. Sau khi được duyệt, bạn sẽ xem được bài viết, tài liệu và hỏi trợ lý học tập của nhóm.'
+                  : 'Tham gia nhóm để xem bài viết, tài liệu và hỏi trợ lý học tập dựa trên nội dung của nhóm.'}
+              </p>
+              {!isPending && (
+                <button
+                  type="button"
+                  onClick={handleJoinRequest}
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Gửi yêu cầu tham gia
+                </button>
+              )}
+            </div>
+          )}
+
           {groupDetail?.posts.map((post) => (
-            <article key={post.id} className="rounded-[28px] bg-white p-6 shadow-sm">
+            <article
+              key={post.id}
+              id={`post-${post.id}`}
+              className={`scroll-mt-24 rounded-[28px] bg-white p-6 shadow-sm transition-shadow duration-500 ${
+                highlight.postId === post.id && !highlight.commentId ? 'ring-4 ring-indigo-300' : 'ring-0'
+              }`}
+            >
               <div className="flex items-start gap-4">
                 <button
                   type="button"
@@ -740,7 +840,13 @@ export default function GroupDetailPage() {
                 <div className="mt-5 rounded-3xl bg-slate-50 p-4">
                   <div className="space-y-3">
                     {(commentsByPost[post.id] ?? []).map((comment) => (
-                      <div key={comment.id} className="rounded-2xl bg-white px-4 py-3">
+                      <div
+                        key={comment.id}
+                        id={`comment-${comment.id}`}
+                        className={`scroll-mt-24 rounded-2xl bg-white px-4 py-3 transition-shadow duration-500 ${
+                          highlight.commentId === comment.id ? 'ring-4 ring-indigo-300' : 'ring-0'
+                        }`}
+                      >
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex min-w-0 items-center gap-3">
                             <button
@@ -799,7 +905,7 @@ export default function GroupDetailPage() {
             </article>
           ))}
 
-          {groupDetail && groupDetail.posts.length === 0 && (
+          {groupDetail && isJoined && groupDetail.posts.length === 0 && (
             <div className="rounded-[28px] bg-white px-6 py-10 text-center text-sm text-slate-500 shadow-sm">
               {isJoined
                 ? 'Nhóm này chưa có bài viết nào. Hãy bắt đầu bằng bài đăng đầu tiên của bạn.'
@@ -808,6 +914,17 @@ export default function GroupDetailPage() {
           )}
         </section>
       </main>
+
+      {isJoined && (
+        <ChatPanel
+          open={isChatOpen}
+          onClose={() => setIsChatOpen(false)}
+          scopeType="GROUP"
+          groupId={Number(groupId)}
+          groupName={groupDetail?.group.name}
+          onAskGroup={(question) => prefillQuestion(question)}
+        />
+      )}
 
       {rejectModalMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">

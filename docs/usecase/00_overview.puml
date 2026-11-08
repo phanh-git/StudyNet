@@ -1,0 +1,67 @@
+@startuml 00_Overview
+title StudyNet - Use case tổng quát
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam roundCorner 12
+skinparam usecase {
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam usecase<<GR1>> {
+  BackgroundColor #D5F5E3
+  BorderColor #1E8449
+}
+skinparam usecase<<GR2>> {
+  BackgroundColor #FDEBD0
+  BorderColor #CA6F1E
+}
+skinparam usecase<<DATN>> {
+  BackgroundColor #E8DAEF
+  BorderColor #7D3C98
+}
+legend right
+  |= Màu |= Giai đoạn |
+  |<#D5F5E3>   | GR1 (đã hoàn thành) |
+  |<#FDEBD0>   | GR2 (tối ưu hiệu năng, mở rộng) |
+  |<#E8DAEF>   | Đồ án tốt nghiệp (chatbot RAG) |
+endlegend
+
+actor "Khách" as Guest
+actor "Sinh viên" as User
+actor "Thành viên nhóm" as Member
+actor "Quản trị nhóm" as GAdmin
+actor "Quản trị hệ thống" as SAdmin
+actor "Chatbot RAG" as Bot <<system>>
+
+User <|-- Member
+Member <|-- GAdmin
+Guest <|-- User
+
+rectangle "StudyNet" {
+  usecase "Quản lý tài khoản" as M1 <<GR1>>
+  usecase "Đăng và xem bài viết" as M2 <<GR1>>
+  usecase "Tương tác với bài viết" as M3 <<GR1>>
+  usecase "Quản lý nhóm học tập" as M4 <<GR1>>
+  usecase "Nhận thông báo" as M5 <<GR1>>
+  usecase "Quản lý hệ thống" as M6 <<GR2>>
+  usecase "Hỏi đáp với chatbot RAG" as M7 <<DATN>>
+}
+
+Guest --> M1
+User --> M1
+User --> M5
+User --> M4
+Member --> M2
+Member --> M3
+GAdmin --> M4
+SAdmin --> M6
+Member --> M7
+Bot --> M7
+
+M2 ..> M3 : <<include>>
+M2 ..> M5 : <<include>>
+M3 ..> M5 : <<include>>
+M4 ..> M5 : <<include>>
+M7 ..> M2 : <<extend>>
+@enduml

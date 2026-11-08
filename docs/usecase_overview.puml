@@ -1,0 +1,173 @@
+@startuml StudyNet_UseCase_Overview
+' StudyNet - Use case tổng quan (GR1 -> GR2 -> Đồ án tốt nghiệp)
+' Màu: xanh lá = GR1 (đã có) | cam = GR2 | tím = Đồ án tốt nghiệp
+
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam roundCorner 12
+skinparam usecase {
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam usecase<<GR1>> {
+  BackgroundColor #D5F5E3
+  BorderColor #1E8449
+}
+skinparam usecase<<GR2>> {
+  BackgroundColor #FDEBD0
+  BorderColor #CA6F1E
+}
+skinparam usecase<<DATN>> {
+  BackgroundColor #E8DAEF
+  BorderColor #7D3C98
+}
+
+title StudyNet - Sơ đồ use case tổng quan
+
+legend right
+  |= Màu |= Giai đoạn |
+  |<#D5F5E3>   | GR1 (đã hoàn thành) |
+  |<#FDEBD0>   | GR2 (tối ưu hiệu năng, mở rộng) |
+  |<#E8DAEF>   | Đồ án tốt nghiệp (chatbot RAG) |
+endlegend
+
+' ===== Actors =====
+actor "Khách" as Guest
+actor "Sinh viên\n(User)" as User
+actor "Thành viên\nnhóm" as Member
+actor "Quản trị\nnhóm" as GAdmin
+actor "Quản trị\nhệ thống" as SAdmin
+actor "Chatbot RAG\n(hệ thống phụ trợ)" as Bot <<system>>
+
+' Quan hệ kế thừa giữa các actor
+User <|-- Member
+Member <|-- GAdmin
+Guest <|-- User
+
+' ===== Tài khoản =====
+rectangle "Tài khoản" {
+  usecase "Đăng ký" as UC01 <<GR1>>
+  usecase "Đăng nhập / Đăng xuất" as UC02 <<GR1>>
+  usecase "Xem hồ sơ cá nhân" as UC03 <<GR1>>
+  usecase "Chỉnh sửa hồ sơ" as UC04 <<GR2>>
+  usecase "Đổi / quên mật khẩu" as UC05 <<GR2>>
+}
+
+' ===== Bài viết & Feed =====
+rectangle "Bài viết & Feed" {
+  usecase "Xem feed\n(lọc môn / loại / từ khóa)" as UC10 <<GR1>>
+  usecase "Cuộn feed vô hạn\n(phân trang cursor)" as UC11 <<GR2>>
+  usecase "Tạo bài viết" as UC12 <<GR1>>
+  usecase "Sửa / xóa bài viết" as UC13 <<GR1>>
+  usecase "Upload file đính kèm" as UC14 <<GR2>>
+  usecase "Tìm kiếm bài viết" as UC15 <<GR2>>
+  usecase "Xem bài trending" as UC16 <<GR2>>
+  usecase "Lưu bài (bookmark)" as UC18 <<GR2>>
+}
+
+' ===== Tương tác =====
+rectangle "Tương tác" {
+  usecase "Bày tỏ cảm xúc" as UC20 <<GR1>>
+  usecase "Bình luận / xóa bình luận" as UC21 <<GR1>>
+  usecase "Trả lời bình luận" as UC22 <<GR2>>
+  usecase "Báo cáo vi phạm" as UC52 <<GR2>>
+}
+
+' ===== Nhóm học tập =====
+rectangle "Nhóm học tập" {
+  usecase "Tạo nhóm" as UC30 <<GR1>>
+  usecase "Duyệt / tìm kiếm nhóm" as UC31 <<GR1>>
+  usecase "Gửi / hủy yêu cầu\ntham gia nhóm" as UC32 <<GR1>>
+  usecase "Rời nhóm" as UC34a <<GR1>>
+  usecase "Duyệt / từ chối\nyêu cầu tham gia" as UC33 <<GR1>>
+  usecase "Xóa nhóm" as UC34b <<GR1>>
+  usecase "Phân quyền thành viên\n(mod, kick, chuyển trưởng nhóm)" as UC35 <<GR2>>
+  usecase "Nhóm riêng tư / mã mời" as UC36 <<GR2>>
+  usecase "Thư viện tài liệu nhóm" as UC37 <<DATN>>
+}
+
+' ===== Thông báo =====
+rectangle "Thông báo" {
+  usecase "Xem thông báo /\nđánh dấu đã đọc" as UC40 <<GR1>>
+  usecase "Nhận thông báo real-time" as UC42 <<GR2>>
+}
+
+' ===== Quản trị hệ thống =====
+rectangle "Quản trị hệ thống" {
+  usecase "Xem dashboard tổng quan" as UC50 <<GR2>>
+  usecase "Quản lý người dùng / nhóm / bài" as UC51 <<GR2>>
+  usecase "Kiểm duyệt nội dung\nbị báo cáo" as UC53 <<GR2>>
+}
+
+' ===== Chatbot RAG =====
+rectangle "Chatbot RAG" {
+  usecase "Hỏi đáp với chatbot" as UC60 <<DATN>>
+  usecase "Xem câu trả lời\nkèm nguồn trích dẫn" as UC62 <<DATN>>
+  usecase "Gợi ý bài liên quan\nkhi đặt câu hỏi" as UC64 <<DATN>>
+  usecase "Tóm tắt thread / tài liệu" as UC65 <<DATN>>
+  usecase "Đánh giá câu trả lời" as UC66 <<DATN>>
+  usecase "Nạp tài liệu\n(chunk + embedding)" as UC61 <<DATN>>
+  usecase "Lọc tài liệu theo\nquyền thành viên nhóm" as UC63 <<DATN>>
+}
+
+' ===== Liên kết actor - use case =====
+Guest --> UC01
+Guest --> UC02
+
+User --> UC03
+User --> UC04
+User --> UC05
+User --> UC30
+User --> UC31
+User --> UC32
+User --> UC40
+User --> UC42
+User --> UC15
+User --> UC16
+User --> UC18
+
+Member --> UC10
+Member --> UC11
+Member --> UC12
+Member --> UC13
+Member --> UC20
+Member --> UC21
+Member --> UC22
+Member --> UC52
+Member --> UC34a
+Member --> UC37
+Member --> UC60
+
+GAdmin --> UC33
+GAdmin --> UC34b
+GAdmin --> UC35
+GAdmin --> UC36
+
+SAdmin --> UC50
+SAdmin --> UC51
+SAdmin --> UC53
+
+' ===== Quan hệ include / extend =====
+UC12 ..> UC14 : <<include>>
+UC21 ..> UC22 : <<extend>>
+UC52 ..> UC53 : <<include>>
+UC10 ..> UC11 : <<extend>>
+UC10 ..> UC16 : <<extend>>
+UC10 ..> UC15 : <<extend>>
+
+UC60 ..> UC62 : <<include>>
+UC60 ..> UC63 : <<include>>
+UC64 ..> UC12 : <<extend>>
+UC65 ..> UC60 : <<extend>>
+UC66 ..> UC62 : <<extend>>
+UC37 ..> UC61 : <<include>>
+UC61 ..> UC14 : <<extend>>
+
+' Chatbot là hệ thống phụ trợ tham gia vào các use case AI
+Bot --> UC60
+Bot --> UC61
+Bot --> UC64
+Bot --> UC65
+
+@enduml

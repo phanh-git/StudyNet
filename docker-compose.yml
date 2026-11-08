@@ -1,0 +1,33 @@
+# Hạ tầng local cho StudyNet: chỉ PostgreSQL + pgvector chạy trong Docker.
+# Backend (Spring), frontend (Vite), rag-service (FastAPI) và Redis chạy trực tiếp trên máy.
+#
+#   docker compose up -d          # khởi động
+#   docker compose down           # dừng (giữ dữ liệu)
+#   docker compose down -v        # xóa sạch dữ liệu → script init chạy lại ở lần up kế tiếp
+#
+# Lưu ý: không bật Postgres cài trên WSL cùng lúc (trùng cổng 5432).
+name: studynet
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    container_name: studynet-postgres
+    environment:
+      POSTGRES_DB: studynet_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      RAG_DB_PASSWORD: ${RAG_DB_PASSWORD:-rag_service_dev}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - studynet-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d studynet_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  studynet-pgdata:

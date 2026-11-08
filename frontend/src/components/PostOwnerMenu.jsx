@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ellipsis, FileImage, Paperclip, Pencil, Trash2, X } from 'lucide-react';
-import { readFileAsDataUrl } from '../utils/postAttachments';
+import { MAX_ATTACHMENT_SIZE } from '../utils/postAttachments';
+import { uploadFile } from '../services/api';
 
 export default function PostOwnerMenu({
   post,
@@ -55,21 +56,16 @@ export default function PostOwnerMenu({
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > MAX_ATTACHMENT_SIZE) {
       window.alert('Vui lòng chọn tệp nhỏ hơn 10MB.');
       event.target.value = '';
       return;
     }
 
     try {
-      const fileUrl = await readFileAsDataUrl(file);
-      setAttachment({
-        fileUrl,
-        fileName: file.name,
-        fileType: file.type || 'application/octet-stream',
-      });
+      setAttachment(await uploadFile(file));
     } catch (error) {
-      window.alert(error.message || 'Không thể đọc tệp đính kèm.');
+      window.alert(error.message || 'Không thể tải tệp đính kèm lên.');
     } finally {
       event.target.value = '';
     }

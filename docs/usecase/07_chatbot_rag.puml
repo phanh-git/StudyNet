@@ -1,0 +1,57 @@
+@startuml 07_ChatbotRAG
+title Module 7 - Chatbot RAG
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam roundCorner 12
+skinparam usecase {
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam usecase<<GR1>> {
+  BackgroundColor #D5F5E3
+  BorderColor #1E8449
+}
+skinparam usecase<<GR2>> {
+  BackgroundColor #FDEBD0
+  BorderColor #CA6F1E
+}
+skinparam usecase<<DATN>> {
+  BackgroundColor #E8DAEF
+  BorderColor #7D3C98
+}
+legend right
+  |= Màu |= Giai đoạn |
+  |<#D5F5E3>   | GR1 (đã hoàn thành) |
+  |<#FDEBD0>   | GR2 (tối ưu hiệu năng, mở rộng) |
+  |<#E8DAEF>   | Đồ án tốt nghiệp (chatbot RAG) |
+endlegend
+
+actor "Thành viên nhóm" as Member
+actor "Chatbot RAG" as Bot <<system>>
+rectangle "Chatbot RAG" {
+  usecase "Hỏi đáp với chatbot" as UC60 <<DATN>>
+  usecase "Xem câu trả lời\nkèm nguồn trích dẫn" as UC62 <<DATN>>
+  usecase "Lọc tài liệu theo\nquyền thành viên nhóm" as UC63 <<DATN>>
+  usecase "Truy xuất đoạn liên quan\n(vector search)" as UC67 <<DATN>>
+  usecase "Gợi ý bài liên quan\nkhi đặt câu hỏi" as UC64 <<DATN>>
+  usecase "Tóm tắt thread / tài liệu" as UC65 <<DATN>>
+  usecase "Đánh giá câu trả lời" as UC66 <<DATN>>
+  usecase "Nạp tài liệu cho chatbot" as UC61 <<DATN>>
+}
+
+Member --> UC60
+Member --> UC64
+Member --> UC65
+Member --> UC66
+Bot --> UC60
+Bot --> UC64
+Bot --> UC65
+Member --> UC61
+UC60 ..> UC62 : <<include>>
+UC60 ..> UC67 : <<include>>
+UC67 ..> UC63 : <<include>>
+UC64 ..> UC67 : <<include>>
+UC65 ..> UC67 : <<include>>
+UC66 ..> UC62 : <<extend>>
+@enduml

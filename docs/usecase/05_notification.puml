@@ -1,0 +1,43 @@
+@startuml 05_Notification
+title Module 5 - Thông báo
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam roundCorner 12
+skinparam usecase {
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam usecase<<GR1>> {
+  BackgroundColor #D5F5E3
+  BorderColor #1E8449
+}
+skinparam usecase<<GR2>> {
+  BackgroundColor #FDEBD0
+  BorderColor #CA6F1E
+}
+skinparam usecase<<DATN>> {
+  BackgroundColor #E8DAEF
+  BorderColor #7D3C98
+}
+legend right
+  |= Màu |= Giai đoạn |
+  |<#D5F5E3>   | GR1 (đã hoàn thành) |
+  |<#FDEBD0>   | GR2 (tối ưu hiệu năng, mở rộng) |
+  |<#E8DAEF>   | Đồ án tốt nghiệp (chatbot RAG) |
+endlegend
+
+actor "Sinh viên" as User
+
+rectangle "Thông báo" {
+  usecase "Xem danh sách thông báo" as UC40a <<GR1>>
+  usecase "Đánh dấu đã đọc" as UC40b <<GR1>>
+  usecase "Xem số thông báo chưa đọc" as UC41 <<GR1>>
+  usecase "Nhận thông báo real-time" as UC42 <<GR2>>
+}
+
+User --> UC40a
+User --> UC40b
+User --> UC41
+User --> UC42
+@enduml

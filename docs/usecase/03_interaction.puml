@@ -1,0 +1,53 @@
+@startuml 03_Interaction
+title Module 3 - Tương tác bài viết
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam roundCorner 12
+skinparam usecase {
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam usecase<<GR1>> {
+  BackgroundColor #D5F5E3
+  BorderColor #1E8449
+}
+skinparam usecase<<GR2>> {
+  BackgroundColor #FDEBD0
+  BorderColor #CA6F1E
+}
+skinparam usecase<<DATN>> {
+  BackgroundColor #E8DAEF
+  BorderColor #7D3C98
+}
+legend right
+  |= Màu |= Giai đoạn |
+  |<#D5F5E3>   | GR1 (đã hoàn thành) |
+  |<#FDEBD0>   | GR2 (tối ưu hiệu năng, mở rộng) |
+  |<#E8DAEF>   | Đồ án tốt nghiệp (chatbot RAG) |
+endlegend
+
+actor "Thành viên nhóm" as Member
+actor "Quản trị nhóm" as GAdmin
+actor "Quản trị hệ thống" as SAdmin
+Member <|-- GAdmin
+rectangle "Tương tác bài viết" {
+  usecase "Bày tỏ cảm xúc" as UC20a <<GR1>>
+  usecase "Đổi / bỏ cảm xúc" as UC20b <<GR1>>
+  usecase "Bình luận" as UC21a <<GR1>>
+  usecase "Xóa bình luận" as UC21b <<GR1>>
+  usecase "Trả lời bình luận" as UC22 <<GR2>>
+  usecase "Báo cáo vi phạm" as UC52 <<GR2>>
+  usecase "Cập nhật bộ đếm\ncảm xúc / bình luận" as UC23 <<GR2>>
+}
+Member --> UC20a
+Member --> UC20b
+Member --> UC21a
+Member --> UC21b
+Member --> UC52
+GAdmin --> UC21b
+UC22 ..> UC21a : <<extend>>
+UC20a ..> UC23 : <<include>>
+UC21a ..> UC23 : <<include>>
+SAdmin --> UC52
+@enduml

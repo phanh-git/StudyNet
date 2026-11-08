@@ -45,6 +45,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/dev/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/files/*").permitAll()
                 .requestMatchers("/api/admin/**").denyAll()
                 .anyRequest().authenticated()
             )

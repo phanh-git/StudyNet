@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CircleHelp, FileText, Heart, Megaphone, MessageCircle, Paperclip, Send, ThumbsUp, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Bookmark, CircleHelp, FileText, Heart, Megaphone, MessageCircle, Paperclip, Send, Sparkles, ThumbsUp, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import ChatLauncher from '../components/chat/ChatLauncher';
+import ChatPanel from '../components/chat/ChatPanel';
 import PostOwnerMenu from '../components/PostOwnerMenu';
 import StudentNavbar from '../components/StudentNavbar';
 import { useAuth } from '../context/AuthContext';
-import { addComment, deleteComment, deletePost, fetchComments, fetchFeed, fetchSubjects, fetchUserGroups, reactToPost, updatePost } from '../services/api';
-import { isImageAttachment } from '../utils/postAttachments';
+import { addComment, deleteComment, deletePost, fetchComments, fetchFeed, fetchSubjects, fetchUserGroups, reactToPost, toggleBookmark, updatePost } from '../services/api';
+import { isImageAttachment, resolveFileUrl } from '../utils/postAttachments';
 
 const POST_TYPES = [
   { value: 'ALL', label: 'Tất cả' },
@@ -14,6 +16,8 @@ const POST_TYPES = [
   { value: 'MATERIAL', label: 'Tài liệu', icon: FileText },
   { value: 'ANNOUNCEMENT', label: 'Thông báo', icon: Megaphone },
 ];
+
+const PAGE_SIZE = 10;
 
 const SORT_OPTIONS = [
   { value: 'LATEST', label: 'Mới nhất' },
@@ -34,12 +38,19 @@ export default function FeedPage() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [postType, setPostType] = useState('ALL');
   const [sortBy, setSortBy] = useState('LATEST');
+  const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const sentinelRef = useRef(null);
+  const requestIdRef = useRef(0);
   const [isLoading, setIsLoading] = useState(true);
   const [pageError, setPageError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const [expandedComments, setExpandedComments] = useState({});
   const [commentsByPost, setCommentsByPost] = useState({});
   const [commentInputs, setCommentInputs] = useState({});
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const navigate = useNavigate();
 
   const formatTime = (value) => {
@@ -60,24 +71,41 @@ export default function FeedPage() {
     [selectedSubjectId, subjects],
   );
 
-  const loadFeed = async () => {
-    setIsLoading(true);
+  const loadFeed = useCallback(async (cursor = null) => {
+    const requestId = ++requestIdRef.current;
+    const isFirstPage = cursor === null;
+    if (isFirstPage) {
+      setIsLoading(true);
+    } else {
+      setIsLoadingMore(true);
+    }
     setPageError('');
 
     try {
-      const nextPosts = await fetchFeed({
+      const page = await fetchFeed({
         subjectId: selectedSubjectId,
         keyword: searchKeyword,
         type: postType,
         sortBy,
+        bookmarkedOnly,
+        cursor,
+        size: PAGE_SIZE,
       });
-      setPosts(nextPosts);
+      if (requestId !== requestIdRef.current) return;
+      setPosts((current) => (isFirstPage ? page.items : [...current, ...page.items]));
+      setNextCursor(page.nextCursor);
+      setHasMore(page.hasMore);
     } catch (error) {
+      if (requestId !== requestIdRef.current) return;
       setPageError(error.message || 'Không thể tải bảng tin.');
+      setHasMore(false);
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+        setIsLoadingMore(false);
+      }
     }
-  };
+  }, [selectedSubjectId, searchKeyword, postType, sortBy, bookmarkedOnly]);
 
   useEffect(() => {
     Promise.all([fetchSubjects(), fetchUserGroups()])
@@ -92,7 +120,20 @@ export default function FeedPage() {
 
   useEffect(() => {
     loadFeed();
-  }, [selectedSubjectId, searchKeyword, postType, sortBy]);
+  }, [loadFeed]);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore || isLoading || isLoadingMore) return undefined;
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        loadFeed(nextCursor);
+      }
+    }, { rootMargin: '300px' });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, isLoading, isLoadingMore, nextCursor, loadFeed]);
 
   const submitSearch = (event) => {
     event.preventDefault();
@@ -105,14 +146,14 @@ export default function FeedPage() {
     if (isImageAttachment(attachment.fileType, attachment.fileUrl)) {
       return (
         <div className="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-slate-50">
-          <img src={attachment.fileUrl} alt={attachment.fileName || 'Ảnh đính kèm'} className="max-h-[420px] w-full object-cover" />
+          <img src={resolveFileUrl(attachment.fileUrl)} alt={attachment.fileName || 'Ảnh đính kèm'} className="max-h-[420px] w-full object-cover" />
         </div>
       );
     }
 
     return (
       <a
-        href={attachment.fileUrl}
+        href={resolveFileUrl(attachment.fileUrl)}
         download={attachment.fileName || 'attachment'}
         className="mt-5 flex items-center gap-3 rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600"
       >
@@ -142,6 +183,19 @@ export default function FeedPage() {
       )));
     } catch (error) {
       setPageError(error.message || 'Không thể thả cảm xúc lúc này.');
+    }
+  };
+
+  const handleToggleBookmark = async (postId) => {
+    try {
+      const { bookmarked } = await toggleBookmark(postId);
+      setPosts((current) => (
+        bookmarkedOnly && !bookmarked
+          ? current.filter((post) => post.id !== postId)
+          : current.map((post) => (post.id === postId ? { ...post, bookmarked } : post))
+      ));
+    } catch (error) {
+      setPageError(error.message || 'Không thể lưu bài viết lúc này.');
     }
   };
 
@@ -230,6 +284,29 @@ export default function FeedPage() {
 
       <main className="grid w-full gap-6 px-4 py-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:px-6">
         <aside className="space-y-6">
+          <section className="overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 to-violet-600 p-5 text-white shadow-sm">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-semibold">Trợ lý học tập</h2>
+                <p className="text-xs text-indigo-100">Hỏi đáp trên tài liệu các nhóm của bạn</p>
+              </div>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-indigo-50">
+              Câu trả lời luôn kèm nguồn: bài viết, bình luận hoặc trang tài liệu mà thành viên đã chia sẻ.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsChatOpen(true)}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50"
+            >
+              <Sparkles className="h-4 w-4" />
+              Bắt đầu hỏi
+            </button>
+          </section>
+
           <section className="rounded-[28px] bg-white p-5 shadow-sm">
             <div className="mb-4">
               <h2 className="font-semibold text-slate-900">Nhóm của bạn</h2>
@@ -312,6 +389,14 @@ export default function FeedPage() {
                 ))}
               </div>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBookmarkedOnly((current) => !current)}
+                  className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${bookmarkedOnly ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                >
+                  <Bookmark className={`h-4 w-4 ${bookmarkedOnly ? 'fill-current' : ''}`} />
+                  Đã lưu
+                </button>
                 {SORT_OPTIONS.map((item) => (
                   <button
                     key={item.value}
@@ -345,7 +430,11 @@ export default function FeedPage() {
             </div>
           ) : posts.length === 0 ? (
             <div className="rounded-[28px] bg-white px-6 py-10 text-center text-sm text-slate-500 shadow-sm">
-              Bạn chưa có bài đăng nào trên bảng tin. Hãy tham gia nhóm và bắt đầu thảo luận.
+              {bookmarkedOnly
+                ? 'Bạn chưa lưu bài viết nào.'
+                : searchKeyword.trim()
+                  ? 'Không tìm thấy bài viết phù hợp với từ khóa.'
+                  : 'Bạn chưa có bài đăng nào trên bảng tin. Hãy tham gia nhóm và bắt đầu thảo luận.'}
             </div>
           ) : (
             posts.map((post) => (
@@ -429,13 +518,23 @@ export default function FeedPage() {
                       {post.commentCount} bình luận
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleComments(post.id)}
-                    className="rounded-full bg-slate-100 px-4 py-2 font-semibold text-slate-600 transition hover:bg-slate-200"
-                  >
-                    {expandedComments[post.id] ? 'Ẩn bình luận' : 'Xem thảo luận'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleBookmark(post.id)}
+                      title={post.bookmarked ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}
+                      className={`inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 transition hover:bg-slate-200 ${post.bookmarked ? 'text-indigo-600' : 'text-slate-600'}`}
+                    >
+                      <Bookmark className={`h-4 w-4 ${post.bookmarked ? 'fill-current' : ''}`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleComments(post.id)}
+                      className="rounded-full bg-slate-100 px-4 py-2 font-semibold text-slate-600 transition hover:bg-slate-200"
+                    >
+                      {expandedComments[post.id] ? 'Ẩn bình luận' : 'Xem thảo luận'}
+                    </button>
+                  </div>
                 </div>
 
                 {expandedComments[post.id] && (
@@ -493,8 +592,26 @@ export default function FeedPage() {
               </article>
             ))
           )}
+
+          {!isLoading && posts.length > 0 && (
+            <div ref={sentinelRef} className="py-4 text-center text-sm text-slate-500">
+              {isLoadingMore ? 'Đang tải thêm bài viết...' : hasMore ? '' : 'Bạn đã xem hết bài viết.'}
+            </div>
+          )}
         </section>
       </main>
+
+      <ChatLauncher onClick={() => setIsChatOpen(true)} hidden={isChatOpen} />
+      <ChatPanel
+        open={isChatOpen}
+        onClose={() => setIsChatOpen(false)}
+        scopeType="ALL"
+        subjects={subjects}
+        groups={groups}
+        onAskGroup={(question, targetGroupId) => {
+          navigate(`/groups/${targetGroupId}?compose=question&text=${encodeURIComponent(question)}`);
+        }}
+      />
     </div>
   );
 }

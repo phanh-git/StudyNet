@@ -186,9 +186,6 @@ export default function RegisterPage() {
                     transition={{ duration: 0.25 }}
                     className="space-y-5"
                   >
-                    <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 text-sm text-indigo-700">
-                      Chào mừng! Hãy bắt đầu bằng cách cho chúng tôi biết bạn là ai.
-                    </div>
 
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-2">Họ và tên *</label>

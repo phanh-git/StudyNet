@@ -1,0 +1,65 @@
+@startuml 04_Group
+title Module 4 - Nhóm học tập
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam roundCorner 12
+skinparam usecase {
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam usecase<<GR1>> {
+  BackgroundColor #D5F5E3
+  BorderColor #1E8449
+}
+skinparam usecase<<GR2>> {
+  BackgroundColor #FDEBD0
+  BorderColor #CA6F1E
+}
+skinparam usecase<<DATN>> {
+  BackgroundColor #E8DAEF
+  BorderColor #7D3C98
+}
+legend right
+  |= Màu |= Giai đoạn |
+  |<#D5F5E3>   | GR1 (đã hoàn thành) |
+  |<#FDEBD0>   | GR2 (tối ưu hiệu năng, mở rộng) |
+  |<#E8DAEF>   | Đồ án tốt nghiệp (chatbot RAG) |
+endlegend
+
+actor "Sinh viên" as User
+actor "Thành viên nhóm" as Member
+actor "Quản trị nhóm" as GAdmin
+User <|-- Member
+Member <|-- GAdmin
+rectangle "Nhóm học tập" {
+  usecase "Tạo nhóm" as UC30 <<GR1>>
+  usecase "Gắn môn học\n(chọn / tạo môn mới)" as UC30a <<GR1>>
+  usecase "Duyệt / tìm kiếm nhóm" as UC31 <<GR1>>
+  usecase "Gửi yêu cầu tham gia" as UC32a <<GR1>>
+  usecase "Hủy yêu cầu tham gia" as UC32b <<GR1>>
+  usecase "Rời nhóm" as UC34a <<GR1>>
+  usecase "Xem chi tiết nhóm\nvà thành viên" as UC38 <<GR1>>
+  usecase "Duyệt yêu cầu tham gia" as UC33a <<GR1>>
+  usecase "Từ chối yêu cầu tham gia" as UC33b <<GR1>>
+  usecase "Xóa nhóm" as UC34b <<GR1>>
+  usecase "Phân quyền thành viên\n(mod, kick, chuyển trưởng nhóm)" as UC35 <<GR2>>
+  usecase "Nhóm riêng tư / mã mời" as UC36 <<GR2>>
+  usecase "Thư viện tài liệu nhóm" as UC37 <<DATN>>
+}
+User --> UC30
+User --> UC31
+User --> UC32a
+User --> UC32b
+Member --> UC34a
+Member --> UC38
+Member --> UC37
+GAdmin --> UC33a
+GAdmin --> UC33b
+GAdmin --> UC34b
+GAdmin --> UC35
+GAdmin --> UC36
+UC30 ..> UC30a : <<include>>
+UC33a ..> UC38 : <<include>>
+UC36 ..> UC32a : <<extend>>
+@enduml

@@ -1,0 +1,5 @@
+# Retrieval không có nguồn đủ liên quan → không gọi LLM (bước ⑭)
+input_variables: [scope_label]
+text: >
+  Mình chưa tìm thấy nội dung nào trong {{ scope_label }} liên quan tới câu hỏi này.
+  Bạn có thể đăng câu hỏi lên nhóm để các thành viên khác cùng trả lời.

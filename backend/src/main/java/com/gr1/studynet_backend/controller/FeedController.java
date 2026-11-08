@@ -1,5 +1,7 @@
 package com.gr1.studynet_backend.controller;
 
+import com.gr1.studynet_backend.dto.BookmarkResponse;
+import com.gr1.studynet_backend.dto.FeedPageResponse;
 import com.gr1.studynet_backend.dto.FeedPostResponse;
 import com.gr1.studynet_backend.dto.GroupDetailResponse;
 import com.gr1.studynet_backend.dto.GroupPageResponse;
@@ -42,13 +44,21 @@ public class FeedController {
     }
 
     @GetMapping("/feed")
-    public List<FeedPostResponse> getFeed(
+    public FeedPageResponse getFeed(
         @RequestParam(required = false) Long subjectId,
         @RequestParam(required = false) String keyword,
         @RequestParam(required = false) String type,
-        @RequestParam(required = false) String sortBy
+        @RequestParam(required = false) String sortBy,
+        @RequestParam(defaultValue = "false") boolean bookmarkedOnly,
+        @RequestParam(required = false) String cursor,
+        @RequestParam(defaultValue = "10") int size
     ) {
-        return feedService.getFeed(subjectId, keyword, type, sortBy);
+        return feedService.getFeed(subjectId, keyword, type, sortBy, bookmarkedOnly, cursor, size);
+    }
+
+    @PostMapping("/posts/{postId}/bookmark")
+    public BookmarkResponse toggleBookmark(@PathVariable Long postId) {
+        return feedService.toggleBookmark(postId);
     }
 
     @PostMapping("/feed")

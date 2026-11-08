@@ -19,9 +19,10 @@ export function clearAuthSession() {
 
 async function request(path, options = {}) {
   const token = getAuthToken();
+  const isFormData = options.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}${path}`, {
     headers: {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { 'X-Auth-Token': token } : {}),
       ...(options.headers ?? {}),
     },
@@ -110,9 +111,27 @@ export function fetchFeed(params = {}) {
   if (params.keyword?.trim()) searchParams.set('keyword', params.keyword.trim());
   if (params.type && params.type !== 'ALL') searchParams.set('type', params.type);
   if (params.sortBy && params.sortBy !== 'LATEST') searchParams.set('sortBy', params.sortBy);
+  if (params.bookmarkedOnly) searchParams.set('bookmarkedOnly', 'true');
+  if (params.cursor) searchParams.set('cursor', params.cursor);
+  if (params.size) searchParams.set('size', params.size);
 
   const query = searchParams.toString();
   return request(`/feed${query ? `?${query}` : ''}`);
+}
+
+export function toggleBookmark(postId) {
+  return request(`/posts/${postId}/bookmark`, {
+    method: 'POST',
+  });
+}
+
+export function uploadFile(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  return request('/files', {
+    method: 'POST',
+    body: formData,
+  });
 }
 
 export function createPost(payload) {

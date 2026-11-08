@@ -26,4 +26,5 @@ public class FeedPostResponse {
     private long reactionCount;
     private long commentCount;
     private String currentUserReaction;
+    private boolean bookmarked;
 }

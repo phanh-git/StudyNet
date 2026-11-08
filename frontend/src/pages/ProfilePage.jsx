@@ -5,7 +5,7 @@ import PostOwnerMenu from '../components/PostOwnerMenu';
 import StudentNavbar from '../components/StudentNavbar';
 import { useAuth } from '../context/AuthContext';
 import { addComment, deleteComment, deletePost, fetchComments, fetchUserPosts, fetchUserProfile, reactToPost, updatePost } from '../services/api';
-import { isImageAttachment } from '../utils/postAttachments';
+import { isImageAttachment, resolveFileUrl } from '../utils/postAttachments';
 
 function avatarFromName(name = 'StudyNet User') {
   return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}&backgroundColor=b6e3f4`;
@@ -17,14 +17,14 @@ function renderAttachment(post) {
   if (isImageAttachment(post.fileType, post.fileUrl)) {
     return (
       <div className="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-slate-50">
-        <img src={post.fileUrl} alt={post.fileName || 'Ảnh đính kèm'} className="max-h-[420px] w-full object-cover" />
+        <img src={resolveFileUrl(post.fileUrl)} alt={post.fileName || 'Ảnh đính kèm'} className="max-h-[420px] w-full object-cover" />
       </div>
     );
   }
 
   return (
     <a
-      href={post.fileUrl}
+      href={resolveFileUrl(post.fileUrl)}
       download={post.fileName || 'attachment'}
       className="mt-5 flex items-center gap-3 rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600"
     >
