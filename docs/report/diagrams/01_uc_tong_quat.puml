@@ -13,7 +13,7 @@ rectangle "StudyNet" {
   usecase "Xem bảng tin" as P1
   usecase "Đăng bài viết,\nchia sẻ tài liệu" as P2
   usecase "Tương tác với\nbài viết" as P3
-  usecase "**Hỏi đáp với**\n**trợ lý học tập**" as A1 #C7D2FE
+  usecase "Hỏi đáp với\ntrợ lý học tập" as A1
 }
 User --> G1
 User --> G2

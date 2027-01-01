@@ -3,48 +3,56 @@ skinparam shadowing false
 skinparam defaultFontName Liberation Sans
 skinparam defaultFontSize 13
 skinparam roundCorner 10
-skinparam ArrowColor #475569
+skinparam ArrowColor #000000
 skinparam packageStyle rectangle
 skinparam actorStyle awesome
 skinparam usecase {
-  BackgroundColor #EEF2FF
-  BorderColor #4F46E5
+  BackgroundColor #FFFFFF
+  BorderColor #000000
 }
 skinparam rectangle {
   BackgroundColor #FFFFFF
-  BorderColor #94A3B8
+  BorderColor #000000
 }
 skinparam component {
-  BackgroundColor #EEF2FF
-  BorderColor #4F46E5
+  BackgroundColor #FFFFFF
+  BorderColor #000000
 }
 skinparam database {
-  BackgroundColor #ECFDF5
-  BorderColor #059669
+  BackgroundColor #FFFFFF
+  BorderColor #000000
 }
 skinparam cloud {
-  BackgroundColor #FFF7ED
-  BorderColor #EA580C
+  BackgroundColor #FFFFFF
+  BorderColor #000000
 }
 skinparam activity {
-  BackgroundColor #EEF2FF
-  BorderColor #4F46E5
-  DiamondBackgroundColor #FFF7ED
-  DiamondBorderColor #EA580C
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
 }
 skinparam sequence {
-  ParticipantBackgroundColor #EEF2FF
-  ParticipantBorderColor #4F46E5
-  LifeLineBorderColor #94A3B8
-  GroupBackgroundColor #F1F5F9
+  ParticipantBackgroundColor #FFFFFF
+  ParticipantBorderColor #000000
+  LifeLineBorderColor #000000
+  GroupBackgroundColor #FFFFFF
 }
 skinparam class {
   BackgroundColor #FFFFFF
-  HeaderBackgroundColor #EEF2FF
-  BorderColor #4F46E5
+  HeaderBackgroundColor #FFFFFF
+  BorderColor #000000
 }
 skinparam note {
-  BackgroundColor #FEFCE8
-  BorderColor #CA8A04
+  BackgroundColor #FFFFFF
+  BorderColor #000000
 }
 hide footbox
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam actorBackgroundColor #FFFFFF
+skinparam actorBorderColor #000000
+skinparam folderBackgroundColor #FFFFFF
+skinparam folderBorderColor #000000
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageBorderColor #000000
