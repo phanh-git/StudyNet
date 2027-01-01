@@ -1,0 +1,31 @@
+@startuml
+!include style.iuml
+autonumber
+actor "Thành viên" as U
+participant "Backend\n(Spring)" as BE
+database "PostgreSQL" as DB
+participant "Worker" as W
+participant "OpenAI\nembedding" as AI
+U -> BE : Đăng bài kèm tệp
+group Cùng một transaction
+  BE -> DB : Lưu bài viết
+  BE -> DB : Ghi sự kiện vào rag_outbox
+end
+BE --> U : Đăng bài thành công
+... Worker kiểm tra hàng đợi mỗi 2 giây ...
+W -> DB : Lấy 1 sự kiện\n(FOR UPDATE SKIP LOCKED)
+DB --> W : Sự kiện POST_UPSERTED
+W -> DB : Đọc trạng thái hiện tại của bài
+W -> W : Trích xuất chữ từ tệp,\nchia đoạn, tính content_hash
+alt Nội dung không đổi
+  W -> W : Bỏ qua
+else Tệp không hỗ trợ hoặc không có chữ
+  W -> DB : Đánh dấu SKIPPED
+else Nội dung mới
+  W -> AI : Gửi các đoạn
+  AI --> W : Vector 1536 chiều
+  W -> DB : Thay toàn bộ đoạn cũ bằng đoạn mới
+end
+W -> DB : Đánh dấu sự kiện DONE
+note over W, DB : Nếu lỗi: thử lại với thời gian chờ tăng dần,\nsau 8 lần thì chuyển sang DEAD
+@enduml

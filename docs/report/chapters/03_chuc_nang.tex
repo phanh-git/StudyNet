@@ -1,0 +1,36 @@
+\chapter{Các chức năng chính}\label{ch:chucnang}
+\section{Nhóm học tập}
+\subsection{Các chức năng con}
+Nhóm học tập là nơi chứa bài viết và tài liệu, đồng thời là ranh giới phân quyền của hệ thống. Ai cũng thấy tên và mô tả nhóm để quyết định có tham gia hay không, nhưng chỉ thành viên đã duyệt mới đọc được nội dung bên trong.
+\hinh[0.82]{05_uc_nhom}{Biểu đồ use case của nhóm học tập}{fig:ucgroup}
+
+Các quy tắc chính:
+\begin{itemize}
+\item Khi tạo nhóm phải gắn với một môn học, chọn từ danh sách hoặc nhập môn mới. Người tạo trở thành trưởng nhóm.
+\item Chỉ trưởng nhóm được duyệt, từ chối yêu cầu và xóa nhóm.
+\item Trưởng nhóm không thể rời nhóm. Muốn kết thúc nhóm thì phải xóa nhóm, tránh trường hợp nhóm không còn người quản lý.
+\item Khi xóa nhóm, nội dung của nhóm cũng bị gỡ khỏi trợ lý.
+\end{itemize}
+
+\subsection{Luồng tham gia nhóm}
+Hình~\ref{fig:actgroup} mô tả luồng từ lúc gửi yêu cầu đến khi được duyệt hoặc bị từ chối. Khi bị từ chối, người gửi nhận được lý do và có thể gửi lại yêu cầu. Trong lúc chờ duyệt, người gửi chưa đọc được nội dung nhóm và cũng chưa hỏi được trợ lý về nhóm đó.
+\hinh[1]{06_act_tham_gia_nhom}{Biểu đồ hoạt động: tham gia nhóm}{fig:actgroup}
+
+\FloatBarrier
+\section{Bài viết, bảng tin và tương tác}
+\subsection{Các chức năng con}
+Mỗi bài viết trong nhóm thuộc một trong bốn loại: câu hỏi, thảo luận, tài liệu hoặc thông báo, và có thể kèm một tệp tối đa 10~MB. Bảng tin tập hợp bài viết từ tất cả các nhóm mà người dùng đã được duyệt.
+\hinh[0.68]{07_uc_bai_viet}{Biểu đồ use case của bài viết và bảng tin}{fig:ucpost}
+
+\begin{itemize}
+\item \textbf{Lọc và tìm}: theo môn học, loại bài, từ khóa, hoặc chỉ xem bài đã lưu.
+\item \textbf{Sắp xếp}: mới nhất, hoặc nổi bật. Độ nổi bật là tổng số cảm xúc và bình luận của bài.
+\item \textbf{Tải dần}: bảng tin dùng phân trang theo con trỏ (cursor). Mỗi lần tải tiếp, hệ thống lấy các bài đứng sau bài cuối cùng đã hiển thị, nhờ đó ở chế độ mới nhất, danh sách không bị lặp bài khi có người đăng thêm.
+\item \textbf{Tương tác}: mỗi người có một cảm xúc trên một bài, được bình luận và lưu bài để đọc lại.
+\item \textbf{Sửa và xóa}: chỉ người đăng mới sửa hoặc xóa được bài của mình.
+\end{itemize}
+
+\subsection{Luồng đăng bài}
+Điểm đáng chú ý trong Hình~\ref{fig:actpost} là bước ghi bài viết và ghi sự kiện cho trợ lý nằm trong cùng một transaction. Hai việc này cùng thành công hoặc cùng thất bại, nên không có bài viết nào bị trợ lý bỏ sót. Việc nạp nội dung diễn ra sau đó ở tiến trình riêng, vì vậy người đăng không phải chờ.
+\hinh[0.8]{08_act_dang_bai}{Biểu đồ hoạt động: đăng bài viết}{fig:actpost}
+\FloatBarrier

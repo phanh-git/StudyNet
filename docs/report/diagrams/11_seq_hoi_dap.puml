@@ -1,0 +1,32 @@
+@startuml
+!include style.iuml
+autonumber
+actor "Sinh viên" as U
+participant "Frontend" as FE
+participant "Backend\n(Spring)" as BE
+participant "API trợ lý\n(FastAPI)" as R
+database "PostgreSQL" as DB
+participant "OpenAI" as OA
+participant "Gemini" as G
+U -> FE : Nhập câu hỏi
+FE -> BE : Gửi câu hỏi
+BE -> BE : Xác thực,\ngiới hạn số câu
+BE -> R : Mã người dùng,\ncâu hỏi
+R -> DB : Kiểm tra phiên, quyền;\nlưu câu hỏi, đọc lịch sử
+opt Phiên đã có lịch sử
+  R -> G : Viết lại câu hỏi
+  G --> R : Câu hỏi độc lập
+end
+R -> OA : Tạo embedding câu hỏi
+OA --> R : Vector câu hỏi
+R -> DB : Tìm theo vector, từ khóa\ntrong nhóm được phép
+DB --> R : Các đoạn phù hợp
+R -> R : Xếp hạng, chọn\ntối đa 8 nguồn
+R -> G : Câu hỏi và các nguồn
+G --> R : Câu trả lời có nhãn [S1], [S2]
+R -> R : Kiểm tra nhãn,\ndựng trích dẫn
+R -> DB : Lưu câu trả lời
+R --> BE : Câu trả lời,\ntrích dẫn
+BE --> FE : Kết quả
+FE --> U : Hiển thị câu\ntrả lời, nguồn
+@enduml

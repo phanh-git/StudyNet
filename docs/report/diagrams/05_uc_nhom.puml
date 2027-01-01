@@ -1,0 +1,31 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "Sinh viên" as User
+actor "Thành viên nhóm" as Member
+actor "Trưởng nhóm" as Admin
+User <|-- Member
+Member <|-- Admin
+rectangle "Nhóm học tập" {
+  usecase "Tìm nhóm theo\ntên, môn học" as A
+  usecase "Tạo nhóm" as B
+  usecase "Chọn hoặc nhập\nmôn học mới" as B1
+  usecase "Gửi yêu cầu\ntham gia" as C
+  usecase "Hủy yêu cầu" as C1
+  usecase "Xem bài viết\ntrong nhóm" as D
+  usecase "Rời nhóm" as E
+  usecase "Duyệt yêu cầu" as F
+  usecase "Từ chối kèm lý do" as G
+  usecase "Xóa nhóm" as H
+}
+User --> A
+User --> B
+User --> C
+User --> C1
+Member --> D
+Member --> E
+Admin --> F
+Admin --> G
+Admin --> H
+B ..> B1 : <<include>>
+@enduml

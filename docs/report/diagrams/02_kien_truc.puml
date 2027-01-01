@@ -1,0 +1,27 @@
+@startuml
+!include style.iuml
+actor "Sinh viên" as U
+component "**Frontend**\nReact, Vite" as FE
+component "**Backend**\nSpring Boot" as BE
+package "rag-service" {
+  component "**API trợ lý**\nFastAPI" as RAG
+  component "**Worker**\nnạp tài liệu" as WK
+}
+database "**Redis**\nphiên đăng nhập,\ngiới hạn số câu hỏi" as RD
+database "**PostgreSQL + pgvector**\nschema public (ứng dụng)\nschema rag (trợ lý)" as PG
+folder "**Thư mục uploads**\ntệp đính kèm" as FS
+cloud "**OpenAI**\nembedding" as OA
+cloud "**Gemini**\nsinh câu trả lời" as GM
+U -right-> FE
+FE -right-> BE : REST\nX-Auth-Token
+BE --> RAG : REST nội bộ\nX-Internal-Token
+BE -right-> RD
+BE --> PG
+BE --> FS
+RAG --> PG
+WK --> PG
+WK --> FS
+WK --> OA
+RAG --> OA
+RAG --> GM
+@enduml

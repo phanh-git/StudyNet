@@ -1,0 +1,25 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "Thành viên nhóm" as M
+rectangle "Bài viết và bảng tin" {
+  usecase "Xem bảng tin" as A
+  usecase "Lọc theo môn,\nloại bài, từ khóa" as A1
+  usecase "Sắp xếp mới nhất\nhoặc nổi bật" as A2
+  usecase "Đăng bài viết" as B
+  usecase "Đính kèm tệp" as B1
+  usecase "Sửa, xóa bài\ncủa mình" as C
+  usecase "Bày tỏ cảm xúc" as D
+  usecase "Bình luận" as E
+  usecase "Lưu bài viết" as F
+}
+M --> A
+M --> B
+M --> C
+M --> D
+M --> E
+M --> F
+A <.. A1 : <<extend>>
+A <.. A2 : <<extend>>
+B <.. B1 : <<extend>>
+@enduml

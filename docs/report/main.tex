@@ -1,0 +1,64 @@
+% Biên dịch: latexmk -xelatex main.tex
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage[fontsize=13pt]{fontsize}
+\usepackage{fontspec}
+\setmainfont{Liberation Serif}   % tương đương Times New Roman
+\setsansfont{Liberation Sans}
+\setmonofont{Liberation Mono}[Scale=0.88]
+\usepackage{polyglossia}
+\setdefaultlanguage{vietnamese}
+\usepackage[left=3cm,right=2cm,top=2cm,bottom=2cm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array,float,amsmath,enumitem,caption,setspace,xcolor,titlesec,fancyvrb,placeins}
+\usepackage[hidelinks,unicode]{hyperref}
+\graphicspath{{figures/}}
+\onehalfspacing
+\setlength{\parskip}{4pt}
+\setlist{itemsep=2pt,topsep=3pt}
+\captionsetup{font=small,labelfont=bf}
+\emergencystretch=3em
+\titleformat{\chapter}[hang]{\bfseries\LARGE}{Chương \thechapter.}{0.5em}{}
+\titlespacing*{\chapter}{0pt}{-25pt}{12pt}
+\titlespacing*{\section}{0pt}{12pt plus 3pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 2pt}{4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+\newcommand{\hinh}[4][0.9]{\begin{figure}[H]\centering
+  \includegraphics[width=#1\textwidth,height=0.72\textheight,keepaspectratio]{#2}\caption{#3}\label{#4}\end{figure}}
+
+% ====== THÔNG TIN TRANG BÌA: sửa ở đây ======
+\newcommand{\tentruong}{[TÊN TRƯỜNG]}
+\newcommand{\tenkhoa}{[TÊN KHOA / VIỆN]}
+\newcommand{\monhoc}{[Tên môn học / đồ án]}
+\newcommand{\tendetai}{StudyNet -- Mạng xã hội học tập tích hợp trợ lý hỏi đáp trên tài liệu nhóm}
+\newcommand{\giangvien}{[Họ tên giảng viên]}
+\newcommand{\sinhvien}{[Họ tên -- MSSV]}
+\newcommand{\thoigian}{[Địa điểm, tháng/năm]}
+
+\begin{document}
+\begin{titlepage}
+\centering
+{\large\bfseries \tentruong\par}{\large \tenkhoa\par}
+\vspace{4cm}
+{\Large\bfseries BÁO CÁO\par}\vspace{0.3cm}{\large \monhoc\par}
+\vspace{1.8cm}
+{\LARGE\bfseries \tendetai\par}
+\vspace{2.5cm}
+{\large\begin{tabular}{rl}
+Giảng viên hướng dẫn: & \giangvien\\[4pt]
+Sinh viên thực hiện: & \sinhvien
+\end{tabular}\par}
+\vfill{\large \thoigian\par}
+\end{titlepage}
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\include{chapters/01_gioi_thieu}
+\include{chapters/02_tong_quan}
+\include{chapters/03_chuc_nang}
+\include{chapters/04_tro_ly}
+\include{chapters/05_ket_qua}
+\include{chapters/06_ket_luan}
+\end{document}

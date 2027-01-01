@@ -1,0 +1,20 @@
+@startuml
+!include style.iuml
+start
+:Nhận câu hỏi mới trong phiên;
+:Đọc 6 tin nhắn gần nhất\n(3 lượt hỏi đáp) có trạng thái\nOK hoặc NO_ANSWER;
+if (Phiên đã có lịch sử?) then (không)
+  :Dùng nguyên câu hỏi;
+else (có)
+  :Bỏ số trích dẫn, cắt mỗi\ntin nhắn còn tối đa 500 token;
+  :Nhờ LLM viết lại thành\ncâu hỏi độc lập (JSON);
+  if (LLM lỗi hoặc sai định dạng?) then (có)
+    :Dùng câu hỏi gốc;
+  else (không)
+    :Dùng câu hỏi độc lập;
+  endif
+endif
+:Tạo embedding và từ khóa\ntừ câu hỏi đã chọn;
+:Tìm kiếm và trả lời;
+stop
+@enduml

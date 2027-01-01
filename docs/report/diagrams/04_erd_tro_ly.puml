@@ -1,0 +1,67 @@
+@startuml
+!include style.iuml
+hide circle
+hide methods
+skinparam linetype ortho
+entity "public.rag_outbox" as outbox {
+  * **id** : bigint
+  --
+  event_type : varchar
+  aggregate_id : bigint
+  payload : jsonb
+  status : PENDING | DONE | DEAD
+  attempts, next_attempt_at
+}
+entity "rag.documents" as documents {
+  * **id** : bigint
+  --
+  source_type :
+  POST | COMMENT | ATTACHMENT
+  post_id, comment_id, group_id
+  content_hash : char(64)
+  status : INDEXED | SKIPPED | FAILED...
+}
+entity "rag.chunks" as chunks {
+  * **id** : bigint
+  --
+  document_id <<FK>>
+  group_id, subject_id
+  page_from, page_to
+  content, embed_text : text
+  tsv : tsvector
+  embedding : vector(1536)
+}
+entity "rag.chat_sessions" as sessions {
+  * **id** : bigint
+  --
+  user_id
+  scope_type : GROUP | ALL
+  scope_group_id
+  title, deleted_at
+}
+entity "rag.chat_messages" as messages {
+  * **id** : bigint
+  --
+  session_id <<FK>>
+  role : user | assistant
+  content, standalone_question
+  status, citations : jsonb
+  client_message_id : uuid
+}
+entity "rag.answer_traces" as traces {
+  * **message_id** <<FK>>
+  --
+  retrieved : jsonb
+  llm_model, prompt_version
+  input_tokens, output_tokens
+  latency_ms : jsonb
+}
+outbox .right.> documents
+documents ||--o{ chunks
+sessions ||--o{ messages
+messages ||--o| traces
+outbox -[hidden]down- sessions
+documents -[hidden]down- messages
+chunks -[hidden]down- traces
+
+@enduml

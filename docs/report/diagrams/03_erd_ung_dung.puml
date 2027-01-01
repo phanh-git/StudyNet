@@ -1,0 +1,75 @@
+@startuml
+!include style.iuml
+hide circle
+hide methods
+skinparam linetype ortho
+entity users { 
+  * **id** : bigint
+  --
+  email : varchar <<unique>>
+  password : varchar (BCrypt)
+  full_name, school, major
+  role : varchar
+}
+entity groups {
+  * **id** : bigint
+  --
+  name : varchar
+  description : text
+  creator_id <<FK>>
+  subject_id <<FK>>
+}
+entity group_members {
+  * **id** : bigint
+  --
+  user_id <<FK>>
+  group_id <<FK>>
+  role : GROUP_ADMIN | MEMBER
+  membership_status :
+  PENDING | APPROVED
+}
+entity subjects {
+  * **id** : bigint
+  --
+  name <<unique>>
+  code <<unique>>
+}
+entity posts {
+  * **id** : bigint
+  --
+  content : text
+  type : varchar
+  file_url, file_name, file_type
+  user_id <<FK>>
+  group_id <<FK>>
+  subject_id <<FK>>
+}
+entity comments {
+  * **id** : bigint
+  --
+  content : text
+  post_id <<FK>>
+  user_id <<FK>>
+}
+entity reactions {
+  * **id** : bigint
+  --
+  type : varchar
+  post_id, user_id <<FK>>
+  <<unique (post_id, user_id)>>
+}
+entity bookmarks {
+  * **id** : bigint
+  --
+  post_id, user_id <<FK>>
+  <<unique (post_id, user_id)>>
+}
+users ||--o{ group_members
+groups ||--o{ group_members
+subjects |o--o{ groups
+users ||--o{ posts
+groups |o--o{ posts
+posts ||--o{ comments
+posts ||--o{ reactions
+posts ||--o{ bookmarks
+@enduml

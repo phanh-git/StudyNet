@@ -1,0 +1,46 @@
+\chapter{Kết quả}\label{ch:ketqua}
+\section{Giao diện}
+Các hình dưới đây được chụp từ hệ thống đang chạy với dữ liệu mẫu.
+\hinh[0.84]{ui_bang_tin}{Bảng tin tổng hợp bài viết từ các nhóm đã tham gia}{fig:uifeed}
+\hinh[0.84]{ui_nhom}{Danh sách nhóm học tập}{fig:uigroups}
+\hinh[0.84]{ui_chi_tiet_nhom}{Trang chi tiết nhóm của trưởng nhóm}{fig:uigroup}
+\hinh[0.84]{ui_tro_ly}{Hỏi trợ lý trong một nhóm, câu trả lời kèm nguồn}{fig:uichat}
+\begin{figure}[H]\centering
+\begin{minipage}[t]{0.4\textwidth}\centering\includegraphics[width=\linewidth]{ui_noi_tiep}\\\small (a) Câu hỏi nối tiếp\end{minipage}\hfill
+\begin{minipage}[t]{0.4\textwidth}\centering\includegraphics[width=\linewidth]{ui_khong_tim_thay}\\\small (b) Không tìm thấy trong tài liệu\end{minipage}
+\caption{Hai tình huống của trợ lý học tập}\label{fig:uichat2}
+\end{figure}
+Ở Hình~\ref{fig:uichat2}(a), trợ lý hiểu ``nó'' là Spark từ câu hỏi trước. Ở Hình~\ref{fig:uichat2}(b), người hỏi không thuộc nhóm Big Data. Câu trả lời thật sự có trong nhóm này nhưng trợ lý chỉ báo chưa tìm thấy.
+\FloatBarrier
+
+\section{Kiểm thử}
+\begin{table}[H]\centering\small
+\caption{Kết quả kiểm thử}\label{tab:test}
+\begin{tabularx}{\textwidth}{@{}L L@{}}\toprule
+\textbf{Nội dung} & \textbf{Kết quả}\\\midrule
+Kiểm thử tự động của dịch vụ trợ lý, gồm ma trận phân quyền trên PostgreSQL & 35 đạt, 1 bỏ qua do thiếu tệp PDF mẫu\\
+Kiểm tra các chức năng qua API (nhóm, bài viết, tương tác, tải tệp, trợ lý) & 52/52 phép kiểm tra cho kết quả đúng\\
+Kiểm thử giao diện tự động trên trình duyệt & 4/4 kịch bản đã chạy đều đạt; 2 kịch bản chưa chạy lại do cần tài liệu PDF mẫu\\
+Hỏi trợ lý qua API trên dữ liệu mẫu & 9/9 câu đúng, mỗi câu 0,3--3,2 giây\\\bottomrule
+\end{tabularx}\end{table}
+
+Chín câu hỏi thử trợ lý gồm cả các trường hợp khó: câu hỏi nối tiếp, người không thuộc nhóm, người đang chờ duyệt, câu hỏi ngoài phạm vi và yêu cầu tiết lộ chỉ dẫn hệ thống. Trong mọi trường hợp, nội dung của nhóm không được phép đều không bị lộ.
+
+\section{Đánh giá trợ lý}
+Để đánh giá trên tài liệu thật, nhóm phát triển xây dựng bộ 22 câu hỏi trên 3 tệp slide (Big Data, Công nghệ phần mềm, Học máy) cùng các bài viết mẫu. Bộ câu hỏi gồm câu tra cứu thông tin, tìm theo thuật ngữ, kết hợp nhiều nguồn, câu nối tiếp, câu không có đáp án, kiểm tra quyền và chèn chỉ dẫn.
+% LƯU Ý: số liệu dưới đây lấy từ docs/chatbot/PLAN_chatbot_rag.md mục 0.3 (lần đo trước).
+% Nên chạy lại eval.run_eval với 3 tệp PDF trong Tailieu/ trước khi nộp.
+\begin{table}[H]\centering\small
+\caption{Kết quả trên bộ 22 câu hỏi (theo lần đo được ghi lại trong tài liệu dự án)}\label{tab:eval}
+\begin{tabularx}{\textwidth}{@{}l r L@{}}\toprule
+\textbf{Chỉ số} & \textbf{Kết quả} & \textbf{Ý nghĩa}\\\midrule
+Recall@5 & 0,94 & Tỷ lệ nguồn đúng nằm trong 5 kết quả đầu\\
+Recall@10 & 1,00 & Tỷ lệ nguồn đúng nằm trong 10 kết quả đầu\\
+MRR & 0,82 & Nguồn đúng đầu tiên đứng cao đến đâu (tối đa 1)\\
+Câu trả lời đạt & 22/22 & Đúng nội dung mong đợi\\
+Nhận biết không có đáp án & 4/4 & Không tự bịa câu trả lời\\
+Rò rỉ dữ liệu giữa các nhóm & 0 & Số lần lộ nội dung không được phép\\
+Thời gian trả lời p50 / p95 & 1,7 s / 2,4 s & Một nửa / 95\% số câu trả lời nhanh hơn mức này\\\bottomrule
+\end{tabularx}\end{table}
+
+Kết quả cho thấy bước tìm kiếm đưa được nguồn đúng vào 10 kết quả đầu cho mọi câu hỏi trong bộ đánh giá. Tuy nhiên bộ này chỉ có 22 câu và do chính nhóm phát triển soạn, nên chưa đủ để kết luận về chất lượng khi có nhiều người dùng và nhiều loại tài liệu hơn.

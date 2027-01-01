@@ -1,0 +1,25 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "Sinh viên" as User
+actor "Thành viên nhóm" as Member
+actor "Trưởng nhóm" as Admin
+User <|-- Member
+Member <|-- Admin
+rectangle "StudyNet" {
+  usecase "Tìm và tham gia\nnhóm học tập" as G1
+  usecase "Tạo nhóm học tập" as G2
+  usecase "Duyệt thành viên" as G3
+  usecase "Xem bảng tin" as P1
+  usecase "Đăng bài viết,\nchia sẻ tài liệu" as P2
+  usecase "Tương tác với\nbài viết" as P3
+  usecase "**Hỏi đáp với**\n**trợ lý học tập**" as A1 #C7D2FE
+}
+User --> G1
+User --> G2
+Member --> P1
+Member --> P2
+Member --> P3
+Member --> A1
+Admin --> G3
+@enduml

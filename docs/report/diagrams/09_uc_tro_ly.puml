@@ -1,0 +1,28 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "Thành viên nhóm" as M
+actor "Worker" as W <<hệ thống>>
+rectangle "Trợ lý học tập" {
+  usecase "Hỏi trong một nhóm" as A
+  usecase "Hỏi trên mọi nhóm\nđã tham gia" as B
+  usecase "Tìm nội dung theo\nquyền truy cập" as S
+  usecase "Lọc theo môn học" as B1
+  usecase "Hỏi câu nối tiếp" as C
+  usecase "Mở nguồn từ\ntrích dẫn" as D
+  usecase "Đăng câu hỏi lên nhóm\nkhi không tìm thấy" as E
+  usecase "Xem lại, xóa\nphiên trò chuyện" as F
+  usecase "Cập nhật chỉ mục khi\nnội dung thay đổi" as G
+}
+M --> A
+M --> B
+M --> C
+M --> D
+M --> E
+M --> F
+A ..> S : <<include>>
+B ..> S : <<include>>
+C ..> S : <<include>>
+B <.. B1 : <<extend>>
+W --> G
+@enduml

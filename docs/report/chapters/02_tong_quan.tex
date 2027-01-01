@@ -1,0 +1,38 @@
+\chapter{Tổng quan hệ thống}\label{ch:tongquan}
+\section{Người dùng và chức năng chính}
+Hệ thống có ba vai trò, vai trò sau kế thừa quyền của vai trò trước:
+\begin{itemize}
+\item \textbf{Sinh viên}: người đã có tài khoản. Có thể tìm nhóm, gửi yêu cầu tham gia hoặc tự tạo nhóm.
+\item \textbf{Thành viên nhóm}: sinh viên đã được duyệt vào nhóm. Có thể đọc, đăng bài, tương tác và hỏi trợ lý về nội dung của nhóm.
+\item \textbf{Trưởng nhóm}: người tạo nhóm. Có thêm quyền duyệt hoặc từ chối yêu cầu tham gia và xóa nhóm.
+\end{itemize}
+Vai trò gắn với từng nhóm: một sinh viên có thể là trưởng nhóm ở nhóm này và chỉ là thành viên ở nhóm khác.
+\hinh[0.72]{01_uc_tong_quat}{Biểu đồ use case tổng quát}{fig:uc}
+
+\section{Kiến trúc và công nghệ}
+Hệ thống gồm ba khối chạy độc lập (Hình~\ref{fig:arch}): giao diện web, backend chính và dịch vụ trợ lý. Giao diện chỉ gọi backend chính. Người dùng đăng nhập bằng email và mật khẩu, sau đó mỗi yêu cầu gửi kèm token phiên được lưu trong Redis. Khi người dùng hỏi trợ lý, backend xác thực rồi chuyển câu hỏi sang dịch vụ trợ lý.
+\hinh[1]{02_kien_truc}{Kiến trúc hệ thống}{fig:arch}
+
+\begin{table}[H]\centering\small
+\caption{Công nghệ sử dụng}\label{tab:tech}
+\begin{tabularx}{\textwidth}{@{}l l L@{}}\toprule
+\textbf{Thành phần} & \textbf{Công nghệ} & \textbf{Vai trò}\\\midrule
+Frontend & React 19, Vite, Tailwind CSS & Giao diện người dùng\\
+Backend & Java 17, Spring Boot 3.5 & Nghiệp vụ nhóm, bài viết; xác thực; cổng vào của trợ lý\\
+Dịch vụ trợ lý & Python, FastAPI & Nạp tài liệu, tìm kiếm, sinh câu trả lời\\
+Cơ sở dữ liệu & PostgreSQL 16, pgvector & Dữ liệu ứng dụng, chỉ mục văn bản và vector\\
+Bộ nhớ đệm & Redis & Phiên đăng nhập, giới hạn số câu hỏi\\
+Mô hình embedding & OpenAI \texttt{text-embedding-3-large} & Chuyển văn bản thành vector\\
+Mô hình ngôn ngữ & Google Gemini & Viết lại câu hỏi, sinh câu trả lời\\\bottomrule
+\end{tabularx}\end{table}
+
+Trợ lý được tách thành một dịch vụ riêng vì hai lý do. Một là hệ sinh thái Python có sẵn nhiều thư viện đọc tài liệu và làm việc với mô hình ngôn ngữ. Hai là khi trợ lý gặp lỗi hoặc ngừng chạy, nhóm học tập, bài viết và bảng tin không bị ảnh hưởng.
+
+\section{Cơ sở dữ liệu}
+Hệ thống dùng một cơ sở dữ liệu PostgreSQL chia thành hai schema. Schema \texttt{public} chứa dữ liệu ứng dụng, do backend quản lý. Schema \texttt{rag} chứa dữ liệu của trợ lý, do dịch vụ trợ lý quản lý. Tài khoản cơ sở dữ liệu của trợ lý không có quyền sửa nội dung trong các bảng ứng dụng; ngoại lệ duy nhất là cập nhật trạng thái xử lý trong bảng hàng đợi.
+\hinh[0.88]{03_erd_ung_dung}{Các bảng chính của ứng dụng}{fig:erdapp}
+
+Trong Hình~\ref{fig:erdapp}, bảng \texttt{group\_members} là trung tâm của việc phân quyền. Cột \texttt{membership\_status} cho biết yêu cầu tham gia đang chờ (\texttt{PENDING}) hay đã duyệt (\texttt{APPROVED}). Chỉ trạng thái \texttt{APPROVED} mới cho phép đọc nội dung nhóm, và trợ lý cũng dùng đúng điều kiện này.
+
+\hinh[0.62]{04_erd_tro_ly}{Các bảng của trợ lý học tập}{fig:erdrag}
+Trong Hình~\ref{fig:erdrag}, mỗi bài viết, bình luận hoặc tệp đính kèm tương ứng với một dòng trong \texttt{documents}, được chia thành nhiều đoạn trong \texttt{chunks}. Mỗi đoạn lưu cả vector (\texttt{embedding}) để tìm theo ngữ nghĩa và chỉ mục từ khóa (\texttt{tsv}). Bảng \texttt{answer\_traces} ghi lại các đoạn đã tìm được, số token và thời gian từng bước, giúp giải thích vì sao trợ lý trả lời như vậy.

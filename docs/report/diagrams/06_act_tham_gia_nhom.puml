@@ -1,0 +1,35 @@
+@startuml
+!include style.iuml
+|Sinh viên|
+start
+:Tìm nhóm và bấm\n"Tham gia";
+|Hệ thống|
+:Tạo thành viên trạng thái PENDING;
+:Gửi thông báo cho trưởng nhóm;
+|Sinh viên|
+if (Đổi ý, hủy yêu cầu?) then (có)
+  |Hệ thống|
+  :Xóa yêu cầu và\nthông báo liên quan;
+  stop
+else (không)
+endif
+|Trưởng nhóm|
+:Xem danh sách chờ duyệt;
+if (Chấp nhận?) then (có)
+  |Hệ thống|
+  :Đổi trạng thái\nsang APPROVED;
+  :Thông báo đã được duyệt;
+  |Sinh viên|
+  :Xem, đăng bài và dùng\ntrợ lý trong nhóm;
+  stop
+else (không)
+  |Trưởng nhóm|
+  :Nhập lý do từ chối;
+  |Hệ thống|
+  :Xóa yêu cầu;
+  :Thông báo kèm lý do;
+  |Sinh viên|
+  :Có thể gửi lại yêu cầu;
+  stop
+endif
+@enduml

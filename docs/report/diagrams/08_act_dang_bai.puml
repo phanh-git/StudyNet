@@ -1,0 +1,33 @@
+@startuml
+!include style.iuml
+|Thành viên|
+start
+:Mở trang nhóm, soạn nội dung\nvà chọn loại bài;
+if (Có tệp đính kèm?) then (có)
+  :Chọn tệp;
+  |Hệ thống|
+  if (Tệp vượt quá 10 MB?) then (có)
+    :Báo lỗi;
+    stop
+  else (không)
+    :Lưu tệp với tên\nngẫu nhiên (UUID);
+  endif
+else (không)
+endif
+|Thành viên|
+:Bấm "Đăng bài";
+|Hệ thống|
+if (Có nội dung hoặc tệp, và người đăng\nlà thành viên đã duyệt?) then (không)
+  :Báo lỗi;
+  stop
+else (có)
+endif
+partition "Cùng một transaction" {
+  :Lưu bài viết;
+  :Ghi sự kiện POST_UPSERTED\nvào rag_outbox;
+}
+:Hiển thị bài trong nhóm\nvà trên bảng tin;
+|Worker|
+:Nạp bài và tệp vào\nchỉ mục của trợ lý;
+stop
+@enduml

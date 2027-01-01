@@ -1,0 +1,50 @@
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Liberation Sans
+skinparam defaultFontSize 13
+skinparam roundCorner 10
+skinparam ArrowColor #475569
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #EEF2FF
+  BorderColor #4F46E5
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+}
+skinparam component {
+  BackgroundColor #EEF2FF
+  BorderColor #4F46E5
+}
+skinparam database {
+  BackgroundColor #ECFDF5
+  BorderColor #059669
+}
+skinparam cloud {
+  BackgroundColor #FFF7ED
+  BorderColor #EA580C
+}
+skinparam activity {
+  BackgroundColor #EEF2FF
+  BorderColor #4F46E5
+  DiamondBackgroundColor #FFF7ED
+  DiamondBorderColor #EA580C
+}
+skinparam sequence {
+  ParticipantBackgroundColor #EEF2FF
+  ParticipantBorderColor #4F46E5
+  LifeLineBorderColor #94A3B8
+  GroupBackgroundColor #F1F5F9
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #EEF2FF
+  BorderColor #4F46E5
+}
+skinparam note {
+  BackgroundColor #FEFCE8
+  BorderColor #CA8A04
+}
+hide footbox

@@ -1,0 +1,29 @@
+@startuml
+!include style.iuml
+start
+:Nhận kết quả tìm kiếm;
+if (Có đoạn đủ gần (cosine ≥ 0,30)\nhoặc khớp từ khóa?) then (không)
+  :**NO_ANSWER**\nBáo không tìm thấy,\nkhông gọi LLM,\ngợi ý đăng câu hỏi;
+  stop
+else (có)
+  :Chọn nguồn, gọi LLM\n(tối đa 3 lần thử);
+  if (LLM vẫn lỗi?) then (có)
+    :**SOURCES_ONLY**\nChỉ hiện các nguồn\nliên quan;
+    stop
+  else (không)
+    if (LLM báo nguồn không\nđủ thông tin?) then (có)
+      :**NO_ANSWER**\nNêu thông tin còn thiếu,\ngợi ý đăng câu hỏi;
+      stop
+    else (không)
+      :Bỏ nhãn không tồn tại,\nđánh số lại trích dẫn;
+      if (Còn trích dẫn hợp lệ?) then (không)
+        :Nhờ LLM sửa lại một lần;
+        :Nếu vẫn thiếu: gắn cảnh báo\n"chưa có nguồn";
+      else (có)
+      endif
+      :**OK**\nTrả câu trả lời\nvà trích dẫn;
+      stop
+    endif
+  endif
+endif
+@enduml
